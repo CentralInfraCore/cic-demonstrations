@@ -1,0 +1,15 @@
+engine commit: 1501043eb15921de6fdf9c7d9a15d493e5fb1531
+engine binary sha256: ca18c5e0d1573286ceefba3fd960f50769d838a9d97c3d059131db1ccb79e5ba
+go: downloading github.com/stretchr/testify v1.11.1
+go: downloading gopkg.in/yaml.v3 v3.0.1
+go: downloading github.com/davecgh/go-spew v1.1.1
+go: downloading github.com/pmezard/go-difflib v1.0.0
+=== RUN   TestTheRealEngineGivesThePinnedVerdictOfEveryDifferentialVector
+--- PASS: TestTheRealEngineGivesThePinnedVerdictOfEveryDifferentialVector (0.19s)
+=== RUN   TestTheRealEngineRefusalsReachTheClientWithTheirCodes
+--- PASS: TestTheRealEngineRefusalsReachTheClientWithTheirCodes (0.07s)
+=== RUN   TestTheRealEngineDoesNotConflateLargeIntegers
+--- PASS: TestTheRealEngineDoesNotConflateLargeIntegers (0.01s)
+PASS
+ok  	centralrelay/pkg/enginecli	0.277s
+ENGINE CROSS-REPO ACCEPTANCE: PASS

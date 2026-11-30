@@ -1,0 +1,49 @@
+# CentralInfraCore — Reproducible Technology Demonstrations
+
+This repository provides independently reproducible technology demonstration baselines for the CentralInfraCore (CIC) ecosystem.
+
+Each baseline identifies exact source revisions, build environments, execution procedures, verification results, and known limitations.
+
+The purpose is not merely to demonstrate that a system works, but to enable external engineers to reproduce and challenge its technical claims.
+
+**This is not a CIC release repository.** Nothing here is an official CIC release, a production acceptance or a statement that a complete infrastructure-management proof of concept exists.
+
+## Baselines
+
+| Baseline | Demonstration | Status |
+|---|---|---|
+| [01 — 2026-11-30](baselines/01-2026-11-30/) | Authenticated execution and the Engine evaluator boundary | Frozen. Developer reproduction: PASS. **External reproduction: pending.** |
+
+## Baseline 01 — November 30, 2026
+
+Authenticated WASM execution, cryptographic artifact admission, controlled execution boundaries, and deterministic semantic evaluation.
+
+- Three pinned repositories
+- Reproducible build and execution procedure
+- Positive and negative acceptance tests
+- No production credentials required
+- Documented evidence and limitations
+
+| Repository | Pinned commit | Tag |
+|---|---|---|
+| [CentralInfraCore/CIC_Relay](https://github.com/CentralInfraCore/CIC_Relay) | `2db0cbb2898ee07163f16094340eef0f3cba355e` | `baseline-01-2026-11-30` |
+| [CentralInfraCore/cic-module-oracle-cloud](https://github.com/CentralInfraCore/cic-module-oracle-cloud) | `6f59c5efa02f589cba5fb94655a4ab7352105d52` | `baseline-01-2026-11-30` |
+| [CentralInfraCore/cic-primitive-engine](https://github.com/CentralInfraCore/cic-primitive-engine) | `1501043eb15921de6fdf9c7d9a15d493e5fb1531` | `baseline-01-2026-11-30` |
+
+What the baseline demonstrates, in the documented test environment: the authenticated execution infrastructure, the producer-to-consumer integration (the module's real release producer feeding the Relay's real admission, two releases accepted and ten refused with their named codes) and the Engine evaluator boundary (the real evaluator binary, driven by the Relay's client, returns the pinned verdict for every untampered differential vector and refuses malformed requests with named codes).
+
+**Status:** technology demonstration baseline. Not a production release or a complete infrastructure management proof of concept.
+
+External independent reproduction is pending. See [VALIDATION-STATUS.md](VALIDATION-STATUS.md).
+
+## Where to start
+
+1. [`baselines/01-2026-11-30/BASELINE-01.md`](baselines/01-2026-11-30/BASELINE-01.md) — the baseline, in English (a translation; the Hungarian original is [`BASELINE-01.hu.md`](baselines/01-2026-11-30/BASELINE-01.hu.md) and is authoritative).
+2. [REPRODUCE.md](REPRODUCE.md) — how to run it, and what you need.
+3. [`baselines/01-2026-11-30/REPORT.md`](baselines/01-2026-11-30/REPORT.md) — the developers' own run, for comparison with yours.
+4. [DIGESTS.md](DIGESTS.md) — which digests cover which artifact (originals and translations are kept apart).
+5. [LICENSING.md](LICENSING.md).
+
+## What is deliberately not here
+
+Internal review material and security finding material is not published in this repository.

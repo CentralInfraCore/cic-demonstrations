@@ -1,0 +1,78 @@
+go: downloading github.com/hashicorp/vault/api v1.22.0
+go: downloading github.com/stretchr/testify v1.11.1
+go: downloading gopkg.in/yaml.v3 v3.0.1
+go: downloading github.com/sirupsen/logrus v1.9.4
+go: downloading github.com/hashicorp/golang-lru/v2 v2.0.7
+go: downloading github.com/tetratelabs/wazero v1.9.0
+go: downloading golang.org/x/sync v0.24.0
+go: downloading github.com/google/uuid v1.6.0
+go: downloading github.com/tetratelabs/wabin v0.0.0-20230304001439-f6f874872834
+go: downloading golang.org/x/time v0.12.0
+go: downloading golang.org/x/tools v0.51.0
+go: downloading golang.org/x/sys v0.49.0
+go: downloading github.com/cenkalti/backoff/v4 v4.3.0
+go: downloading github.com/go-jose/go-jose/v4 v4.1.6
+go: downloading github.com/hashicorp/errwrap v1.1.0
+go: downloading github.com/hashicorp/go-cleanhttp v0.5.2
+go: downloading github.com/hashicorp/go-multierror v1.1.1
+go: downloading github.com/hashicorp/go-retryablehttp v0.7.8
+go: downloading github.com/hashicorp/go-rootcerts v1.0.2
+go: downloading github.com/hashicorp/go-secure-stdlib/parseutil v0.2.0
+go: downloading github.com/hashicorp/go-secure-stdlib/strutil v0.1.2
+go: downloading github.com/hashicorp/hcl v1.0.1-vault-7
+go: downloading github.com/mitchellh/mapstructure v1.5.0
+go: downloading golang.org/x/net v0.62.0
+go: downloading github.com/davecgh/go-spew v1.1.1
+go: downloading github.com/pmezard/go-difflib v1.0.0
+go: downloading github.com/stretchr/objx v0.5.2
+go: downloading github.com/hashicorp/go-sockaddr v1.0.7
+go: downloading github.com/ryanuber/go-glob v1.0.0
+go: downloading golang.org/x/mod v0.41.0
+go: downloading golang.org/x/text v0.43.0
+ok  	centralrelay/cmd/o1verify	0.306s
+ok  	centralrelay/cmd/relay	5.467s
+ok  	centralrelay/cmd/wasmcanon	0.057s
+ok  	centralrelay/core/cabinet	1.327s
+ok  	centralrelay/core/modules/certselfsigned	0.011s
+ok  	centralrelay/core/modules/cibuild	0.027s
+ok  	centralrelay/core/modules/httpcap	0.006s
+ok  	centralrelay/core/modules/schemacompile	0.012s
+ok  	centralrelay/core/modules/schemapipeline	0.019s
+ok  	centralrelay/core/nexus/crypto	19.398s
+ok  	centralrelay/core/nexus/drift	0.007s
+ok  	centralrelay/core/nexus/git	4.313s
+ok  	centralrelay/core/nexus/iac	0.160s
+ok  	centralrelay/core/nexus/isolation	0.016s
+ok  	centralrelay/core/nexus/ois	0.002s
+ok  	centralrelay/core/nexus/operator	0.983s
+ok  	centralrelay/core/nexus/recorder	1.161s
+ok  	centralrelay/core/nexus/sync	0.279s
+?   	centralrelay/core/nexus/types	[no test files]
+?   	centralrelay/embedded/pki	[no test files]
+ok  	centralrelay/pkg/canonicaljson	0.003s
+ok  	centralrelay/pkg/cicffi	0.002s
+ok  	centralrelay/pkg/cidag	0.057s
+ok  	centralrelay/pkg/enginecli	4.415s
+ok  	centralrelay/pkg/hostsign	0.508s
+ok  	centralrelay/pkg/hostsign/ociprofile	0.057s
+ok  	centralrelay/pkg/merkle	0.003s
+ok  	centralrelay/pkg/o1verify	0.030s
+ok  	centralrelay/pkg/o1verify/attest	0.018s
+ok  	centralrelay/pkg/obs	0.004s
+ok  	centralrelay/pkg/observation	0.017s
+ok  	centralrelay/pkg/realization	0.006s
+ok  	centralrelay/pkg/releaseadmission	0.164s
+ok  	centralrelay/pkg/schemalite	0.004s
+ok  	centralrelay/pkg/sourcedigest	0.010s
+ok  	centralrelay/pkg/strictjson	0.006s
+ok  	centralrelay/pkg/trustbundle	0.064s
+ok  	centralrelay/pkg/wasmcanon	0.003s
+ok  	centralrelay/tools/affected	0.357s
+ok  	centralrelay/tools/canonicalize	0.002s
+ok  	centralrelay/tools/certutils	0.011s
+ok  	centralrelay/tools/cidag	0.009s
+?   	centralrelay/tools/oci-sign-demo	[no test files]
+ok  	centralrelay/tools/sourcehash	0.005s
+?   	centralrelay/tools/statechain-demo	[no test files]
+ok  	centralrelay/tools/symbolsgen	0.520s
+?   	centralrelay/tools/trustflow-demo	[no test files]

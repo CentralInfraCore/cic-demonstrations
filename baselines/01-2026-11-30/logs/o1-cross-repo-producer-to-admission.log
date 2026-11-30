@@ -1,0 +1,21 @@
+relay  2db0cbb2898ee07163f16094340eef0f3cba355e
+module 6f59c5efa02f589cba5fb94655a4ab7352105d52
+go: downloading github.com/tetratelabs/wabin v0.0.0-20230304001439-f6f874872834
+go: downloading github.com/tetratelabs/wabin v0.0.0-20230304001439-f6f874872834
+wasm-canon/v1 wabin=v0.0.0-20230304001439-f6f874872834
+12 cases: 2 accepted, 10 refused; executed 1287908->428263 bytes
+--- PASS: TestInt04_ProducedReleasesThroughAdmission (0.47s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ed25519-produced (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ed25519-raw-modified (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ed25519-executed-is-the-raw-wasm (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ed25519-manifest-modified (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ed25519-envelope-field-tampered (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ed25519-signature-bit-flipped (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ecdsa-produced (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ecdsa-raw-modified (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ecdsa-executed-is-the-raw-wasm (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ecdsa-manifest-modified (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ecdsa-envelope-field-tampered (0.00s)
+    --- PASS: TestInt04_ProducedReleasesThroughAdmission/ecdsa-signature-bit-flipped (0.00s)
+PASS
+ok  	centralrelay/cmd/relay	0.476s
