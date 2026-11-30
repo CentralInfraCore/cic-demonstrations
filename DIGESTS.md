@@ -13,4 +13,4 @@ In the tarball: `BASELINE-01.md` (the Hungarian original), `REPORT.md`, `poc_rep
 `baselines/01-2026-11-30/BASELINE-01.md` here is the **English translation** (the same bytes as `BASELINE-01.en.md` in the tarball). It is not the original and is covered by the tree digest list below, not by the original `SHA256SUMS`.
 
 ## Tree digest list
-`SHA256SUMS` (repository root) lists every file of this repository's tree as laid out here, so a clone can be checked with `sha256sum -c SHA256SUMS`. It does not replace the digests in section 1.
+`SHA256SUMS` (repository root) lists **every tracked file of this repository except `SHA256SUMS` itself** (a checksum list does not cover itself), as the files are laid out here: 17 of the 18 tracked files. A clone can be checked with `sha256sum -c SHA256SUMS`; any file added to the repository later is **not** covered until the list is regenerated. It does not replace the digests in section 1.

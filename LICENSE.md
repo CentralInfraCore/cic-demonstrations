@@ -1,3 +1,7 @@
+> **Scope notice (not part of the licence text below).** This licence applies to this repository's own documentation and to material derived from CC BY-NC-SA 4.0 components that it contains. It does **not** override or replace the licence of any component the repository refers to or its scripts download (for example the Apache-2.0 `cic-primitive-engine`). See `LICENSING.md`.
+
+---
+
 # LICENSE
 
 This project is licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** license.
