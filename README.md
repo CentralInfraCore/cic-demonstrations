@@ -14,6 +14,15 @@ The purpose is not merely to demonstrate that a system works, but to enable exte
 |---|---|---|
 | [01 — 2026-11-30](baselines/01-2026-11-30/) | Authenticated execution and the Engine evaluator boundary | Frozen. Developer reproduction: PASS. **External reproduction: pending.** |
 
+## A later measurement, published elsewhere
+
+On 2026-12-05 the developers measured a wider scope (two published network schemas, four evidence packages,
+`full_acceptance = ACCEPTED`) in synthetic trust against a stubbed cloud provider. It is **not** a baseline of this
+repository: nothing of it is copied or frozen here. Its description, pinned commits, packages and limits are in
+[cic-factory](https://github.com/CentralInfraCore/cic-factory/tree/b5617c054f6da456aedfc67cd0c39fdd96b1772d/docs/poc-baseline-2026-12-05) at commit `b5617c0` (Hungarian). The developers re-ran it on their own machine
+([record](https://github.com/CentralInfraCore/cic-factory/blob/b5617c054f6da456aedfc67cd0c39fdd96b1772d/docs/poc-baseline-2026-12-05/evidence/reproduction-local.txt)); **independent external reproduction is pending** there as well.
+It is a technological proof-of-concept measurement, not a production acceptance.
+
 ## Baseline 01 — November 30, 2026
 
 Authenticated WASM execution, cryptographic artifact admission, controlled execution boundaries, and deterministic semantic evaluation.
