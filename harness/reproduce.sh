@@ -17,6 +17,16 @@ CFG=$HERE/baselines/$BASE.env
 [ -f "$CFG" ] || { echo "unknown baseline $BASE" >&2; exit 2; }
 # shellcheck disable=SC1090
 . "$CFG"
+# Require all references before cloning sources or starting Docker.
+NAMES=(01-three-objects 02-kind-recovery-subnet 03-kind-recovery-instance 04-boot-volume-controls 05-kind-negative 06-recovery 07-lifecycle 08-adoption-lifecycle 09-packages-verify 10-semantic-negative 11-recovery-negative 12-relation-controls 13-recovery-gate)
+[ "$BASE" != pinned4 ] || NAMES=(01-three-objects 02-kind-recovery-subnet 03-kind-recovery-instance 04-boot-volume-controls 05-kind-negative 06-recovery 07-lifecycle 08-adoption-lifecycle 09-packages-verify 10-semantic-negative 11-recovery-negative 13-recovery-gate)
+for n in "${NAMES[@]}"; do
+  ref=$HERE/expected/$BASE/$n.log
+  if [ ! -f "$ref" ] || [ ! -r "$ref" ]; then
+    echo "REPRODUCTION: INCOMPLETE ($BASE) — missing or unreadable reference: $ref" >&2
+    exit 1
+  fi
+done
 for c in git docker python3 openssl sha256sum; do command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 2; }; done
 docker info >/dev/null 2>&1 || { echo "the docker daemon is not usable by this user" >&2; exit 2; }
 : "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"; export XDG_RUNTIME_DIR
@@ -112,8 +122,6 @@ STEPS=(
 [ "$BASE" = pinned4 ] || STEPS+=("recovery-negative.sh $BASE" "relation-controls.sh $BASE $B/relation")
 [ "$BASE" != pinned4 ] || STEPS+=("recovery-negative.sh $BASE")
 STEPS+=("recovery-gate.sh $BASE")
-NAMES=(01-three-objects 02-kind-recovery-subnet 03-kind-recovery-instance 04-boot-volume-controls 05-kind-negative 06-recovery 07-lifecycle 08-adoption-lifecycle 09-packages-verify 10-semantic-negative 11-recovery-negative 12-relation-controls 13-recovery-gate)
-[ "$BASE" != pinned4 ] || NAMES=(01-three-objects 02-kind-recovery-subnet 03-kind-recovery-instance 04-boot-volume-controls 05-kind-negative 06-recovery 07-lifecycle 08-adoption-lifecycle 09-packages-verify 10-semantic-negative 11-recovery-negative 13-recovery-gate)
 OK=0; BAD=0; : > "$WORK/out/SUMMARY.txt"
 cd "$HERE"
 for i in "${!STEPS[@]}"; do
@@ -124,7 +132,7 @@ for i in "${!STEPS[@]}"; do
   if [ -d "$HERE/expected/$BASE" ] && [ -f "$HERE/expected/$BASE/$n.log" ]; then
     if python3 -I "$HERE/compare.py" "$HERE/expected/$BASE/$n.log" "$L" > "$WORK/out/$n.compare" 2>&1; then c=EQUAL; else c=DIFFERENT; fi
   else c=NO-RECORDED-LOG; fi
-  if [ "$rc" = 0 ] && { [ "$c" = EQUAL ] || [ "$c" = NO-RECORDED-LOG ]; }; then OK=$((OK+1)); else BAD=$((BAD+1)); fi
+  if [ "$rc" = 0 ] && [ "$c" = EQUAL ]; then OK=$((OK+1)); else BAD=$((BAD+1)); fi
   printf '%-28s exit=%s compare=%s\n' "$n" "$rc" "$c" | tee -a "$WORK/out/SUMMARY.txt"
 done
 "$HERE/env/down.sh" >/dev/null 2>&1 || true

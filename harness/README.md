@@ -17,6 +17,8 @@ No key, no token, no credential and no access to the developers' infrastructure 
 its keys are made for the run and are not a CIC trust anchor. The provider is a synthetic simulator.
 
 ## What `reproduce.sh` does (in this order)
+Before setup, the runner checks that every required reference log is present and readable. A missing or unreadable reference gives `REPRODUCTION: INCOMPLETE` and a nonzero exit status. Losing a reference during the run also prevents a PASS.
+
 1. Clones the pinned `CIC_Relay`, `cic-module-oracle-cloud`, `cic-schema-registry` and `cic-primitive-engine` commits (the commits are listed in `baselines/<name>.env`), each checked out and clean.
 2. Rebuilds the evaluator `cic-primitive-eval` from the pinned engine commit in the digest-pinned Go image (`-trimpath`, `CGO_ENABLED=0`) and **refuses to go on unless its sha256 is the pinned one**.
 3. Checks the sha256 of the executed WASM module artefact in `artifacts/` against the pin.
@@ -27,8 +29,11 @@ its keys are made for the run and are not a CIC trust anchor. The provider is a 
 
 ## What "equal" means here
 Every run makes its own keys, so long hashes, chain identifiers, timestamps and paths differ between runs and are masked. **Numbers are not masked**: every count, every PASS tally
-("PASS 17 of 17"), every HTTP code and every exit line is compared. Every other word of every line must be the same, the same number of times; the order is not compared
-(the offline package lists are hash-sorted). Read `compare.py`; it is short. The masking was checked on the recorded logs themselves: the `relation5` and `f04` logs (different Relay commits) compare EQUAL step for step.
+("PASS 17 of 17"), every HTTP code and every exit line is compared. Each normalised line must appear the same number of times.
+For `07-lifecycle.log` and `08-adoption-lifecycle.log`, the recorded filename selects an additional order check. Other logs remain order-independent because offline package lists are hash-sorted.
+The masking was checked on the recorded logs themselves: the `relation5` and `f04` logs (different Relay commits) compare EQUAL step for step.
+
+Run `python3 -I test_reproduction.py` from this directory to test the preflight and comparison rules offline with Bash and Python, without Docker.
 
 ## What is not reproducible, and why
 - **The WASM module.** The executed artefact is a local TinyGo build of the pinned Oracle module commit. TinyGo output is not byte-reproducible; its raw sha256 changes from build to build, while the
