@@ -7,7 +7,7 @@ Recorded: 2026-12-29. Measurement scope: **synthetic provider only** (a local pr
 ## Pins
 | Element | Value |
 |---|---|
-| CentralInfraCore/CIC_Relay, branch `feature/external-absence-release` | `17845870e6a61b2d72b16c49f079d39708f053ed` (base `4d49851`). **Local only; not pushed, not on GitHub.** |
+| CentralInfraCore/CIC_Relay, branch `feature/external-absence-release` | `17845870e6a61b2d72b16c49f079d39708f053ed` (base `4d49851`). On GitHub as branch `feature/external-absence-release` (CIC_Relay PR #348), **not merged**; the pinned commit is not an ancestor of `main`. |
 | Production code of that branch | identical to `671a124`; later commits change test code only (driver steps, a stub fix) |
 | Oracle module, WASM, evaluator | the f04 set of Baseline 07: module commit `5644888`, `harness/artifacts/oracle-module-e135.wasm` sha256 `3b8bd8f9a9b1cbac...` (full value in Baseline 07), evaluator sha256 `16089aba...` |
 | Orchestration scripts | `orchestration/` in this baseline (local repository commit `0625e6b`, `git archive` tree sha256 `30d475528af31a417e9e07b77d04eb66617ffad62e1bbb06ecf17d6af68c22a4`) |
@@ -28,7 +28,7 @@ Recorded: 2026-12-29. Measurement scope: **synthetic provider only** (a local pr
 | Endings | 3 ended bindings checked offline against the ledger: 0 problems (`evidence/endings.json`) |
 
 ## Reproduce
-`orchestration/demo/run_d1_d6.sh <run-dir>` with `V0_PINS` naming a harness pins file for the Relay tree and commit above, `V0_HARNESS` the `harness/` of this repository and `CIC_V0_CACHE` a module cache. It needs the Relay branch above, which is not published, so **this baseline cannot be reproduced from GitHub yet**. Offline tests of the scripts: `python3 -I -B orchestration/tests/test_v0_scripts.py`.
+`orchestration/demo/run_d1_d6.sh <run-dir>` with `V0_PINS` naming a harness pins file for the Relay tree and commit above, `V0_HARNESS` the `harness/` of this repository and `CIC_V0_CACHE` a module cache. It needs the Relay commit above, now fetchable from GitHub (PR #348). **No reproduction from a clean GitHub checkout has been made yet:** `harness/reproduce.sh` has no v0 mode, and the runner takes a local Relay tree through the pins file. The numbers above are the developer's own run of 2026-12-29. Offline tests of the scripts: `python3 -I -B orchestration/tests/test_v0_scripts.py`.
 
 ## Gates of the Relay change at this commit
 | Gate | Result |
