@@ -1,0 +1,32 @@
+== D1 Bootstrap: the three objects exist at the provider before the Relay observes them
+provider objects: {'attachments': 1, 'bootVolumeAttachments': 1, 'bootVolumes': 1, 'instances': 1, 'subnets': 1, 'vcns': 1}
+== D2 Observe: three owner-signed adoptions, then snapshot S0
+S0 {"label": "S0", "state_commit": "974bd060116dbbd9d96c9a6b23e138fafee9d91b", "snapshot_digest": "sha256:31706b25b01dd30e681284d1484c4a062527c9f43fc26bb5d556accb1d6d8cc5", "path": "snapshots/S0.json"}
+== D3 Evolve: three external changes, each observed and versioned (CIC undoes none)
+S1 (vcn tag team=net-a) {"label": "S1", "state_commit": "6b5c8b0fd9cd019f9654f9e8eab7f434569348a5", "snapshot_digest": "sha256:3cec04c11ecac411d61b21d96fc8eb646647da70f640dc8a84c4c39b5e29a3f9", "path": "snapshots/S1.json"}
+S2 (instance tag env=stage) {"label": "S2", "state_commit": "5629b74ff8a89885dc2c21e59748ec3afa9d2ecb", "snapshot_digest": "sha256:95f5aa13cf665c747655a0287e315225b604a966c8c2d591cc6b3aebb7eb8861", "path": "snapshots/S2.json"}
+S3 (vcn tag team=net-b) {"label": "S3", "state_commit": "dcaeaa375458a7c978cccdcd2d4dd00b6c846372", "snapshot_digest": "sha256:0fcb330efff63656d15a15f78c94b0548ba6808e1b8582c07d731fd48eacdee3", "path": "snapshots/S3.json"}
+provider writes by the Relay through D3: 0
+== D4 Delete: instance, subnet, VCN removed outside CIC; the Relay records the confirmed absence and ends the bindings
+provider objects: {'attachments': 0, 'bootVolumeAttachments': 0, 'bootVolumes': 0, 'instances': 0, 'subnets': 0, 'vcns': 0}
+ending the VCN before its dependents: http=422 code=HAS_DEPENDENTS
+ended instance: sha256:acba68d28c83
+ended subnet: sha256:4e6dff50ba3e
+ended vcn: sha256:d62cde9a0913
+S4 (confirmed absence) {"label": "S4", "state_commit": "9d980271006534fdfe8840e1f89b6805ae9e5d92", "snapshot_digest": "sha256:674d701c8487af7a093d3e9d9bf0236469685d5a8c59651d1bd85f2b1d38e9e5", "path": "snapshots/S4.json"}
+provider writes by the Relay through D4: 0
+== D5 Select and promote: S2 (not S3, not the empty state)
+promote {"intent_commit": "fd9177dafd96dea0d4f656bcd03b5c86b737ccf9", "source_state_commit": "5629b74ff8a89885dc2c21e59748ec3afa9d2ecb", "source_snapshot_digest": "sha256:95f5aa13cf665c747655a0287e315225b604a966c8c2d591cc6b3aebb7eb8861", "tree": "79edd2aa6c7242181d80ae99052db66035f0eef6"}
+{"intent_commit": "fd9177dafd96dea0d4f656bcd03b5c86b737ccf9", "plan": [{"step": "create:vcn", "role": "prod-vcn", "parent": null}, {"step": "create:subnet", "role": "prod-subnet", "parent": "prod-vcn"}, {"step": "create:instance", "role": "prod-instance", "parent": "prod-subnet"}], "sent": false}
+provider writes after the dry run: 0
+== D6 Reconstruct: the owner authorises; the Relay creates and binds VCN, Subnet, Instance from the intent
+{"intent_commit": "fd9177dafd96dea0d4f656bcd03b5c86b737ccf9", "created": ["prod-vcn", "prod-subnet", "prod-instance"], "complete": true}
+S5 (restored) {"label": "S5", "state_commit": "97263aa1432fe11b54c74ef260d3438adac68f73", "snapshot_digest": "sha256:9d0654210e9ae7616f792798d2a10ba95389a0bce1cf922130d758a71529da64", "path": "snapshots/S5.json"}
+provider writes by the Relay in total: 3 (the three creates)
+selected-versus-restored: MATCH [] differs from S3: 1 differences
+== Offline verification
+packages:       9 ACCEPTED 
+{"endings": 3, "problems": []}
+state branch: 97263aa state: S5 sha256:9d0654210e9ae7616f792798d2a10ba95389a0bce1cf922130d758a71529da64|9d98027 state: S4 sha256:674d701c8487af7a093d3e9d9bf0236469685d5a8c59651d1bd85f2b1d38e9e5|dcaeaa3 state: S3 sha256:0fcb330efff63656d15a15f78c94b0548ba6808e1b8582c07d731fd48eacdee3|5629b74 state: S2 sha256:95f5aa13cf665c747655a0287e315225b604a966c8c2d591cc6b3aebb7eb8861|6b5c8b0 state: S1 sha256:3cec04c11ecac411d61b21d96fc8eb646647da70f640dc8a84c4c39b5e29a3f9|974bd06 state: S0 sha256:31706b25b01dd30e681284d1484c4a062527c9f43fc26bb5d556accb1d6d8cc5|
+intent branch: fd9177d intent: promote S2 (state 5629b74ff8a8, snapshot sha256:95f5aa13cf665c747655a0287e315225b604a966c8c2d591cc6b3aebb7eb8861)|
+done

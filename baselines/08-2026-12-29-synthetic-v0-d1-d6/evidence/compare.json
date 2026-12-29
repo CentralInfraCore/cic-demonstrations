@@ -1,0 +1,27 @@
+{
+ "claimed_fields": [
+  "name",
+  "cidr",
+  "shape",
+  "availability_domain",
+  "tags"
+ ],
+ "differs_from": {
+  "differences": [
+   "prod-vcn tags: {'env': 'prod', 'team': 'net-b'} != {'env': 'prod', 'team': 'net-a'}"
+  ],
+  "label": "S3"
+ },
+ "mismatches": [],
+ "new_provider_identities": true,
+ "not_claimed": [
+  "compartment (the release's scope)",
+  "image / boot volume contents",
+  "workload data",
+  "instance public-address absence (not shown by the read)"
+ ],
+ "restored": "S5",
+ "restored_subnet_in_restored_vcn": true,
+ "selected": "S2",
+ "verdict": "MATCH"
+}
