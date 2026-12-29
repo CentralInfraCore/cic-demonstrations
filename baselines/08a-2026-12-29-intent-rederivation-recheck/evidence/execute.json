@@ -1,0 +1,34 @@
+{
+ "intent_commit": "036ace4d6404f08000c4062a835444e8de0bbcf2",
+ "source_state_commit": "9bfc0773310e8845bab4bec4a5d357b9ee2d07e3",
+ "results": [
+  {
+   "role": "prod-vcn",
+   "kind": "vcn",
+   "http": 200,
+   "bound": true,
+   "approval_digest": "sha256:9d58d770860cfbd9076ee5e10287d96c41a313f6cdb0d50c8a304c74d8402371",
+   "object": "obj|ocid1.vcn.oc1.eu-frankfurt-1.d74279f8a099eb722eda",
+   "answer": null
+  },
+  {
+   "role": "prod-subnet",
+   "kind": "subnet",
+   "http": 200,
+   "bound": true,
+   "approval_digest": "sha256:795de5b7f5085a04769bc76e19857dbae9e37be738dab62d3853ad4ceca627c9",
+   "object": "obj|ocid1.subnet.oc1.eu-frankfurt-1.db4219ea170c9b4cec88",
+   "answer": null
+  },
+  {
+   "role": "prod-instance",
+   "kind": "instance",
+   "http": 200,
+   "bound": true,
+   "approval_digest": "sha256:e1cabb97477849bd8b63253d7cf447d04bc779d7e7d4db25bc94dd0e78efffa9",
+   "object": "obj|ocid1.instance.oc1.eu-frankfurt-1.191f2cf42eaff354acfb",
+   "answer": null
+  }
+ ],
+ "complete": true
+}

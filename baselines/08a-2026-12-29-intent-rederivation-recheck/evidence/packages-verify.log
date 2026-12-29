@@ -1,0 +1,9 @@
+adoption-2b2d871b757e2cc25cc4594c962b3081ac75cd1c57915a396b6e35bf51875808	adoption	instance	ACCEPTED	roles=[{"Member": "subnetId", "Op": "", "Token": "cic-ref:ocid1.compartment.oc1..demoscope0001:prod-subnet"}]
+adoption-4beab7c68b0cf46dded45b60f14bbe4a5af30c1ebba4b9fe1678055a49e64386	adoption	vcn	ACCEPTED	roles=null
+adoption-c8c966f8757747ccc1de336aaf2713698a959064f8799fd6c43ff18e4527b1bf	adoption	subnet	ACCEPTED	roles=null
+binding-795de5b7f5085a04769bc76e19857dbae9e37be738dab62d3853ad4ceca627c9	binding	subnet	ACCEPTED	roles=null
+binding-9d58d770860cfbd9076ee5e10287d96c41a313f6cdb0d50c8a304c74d8402371	binding	vcn	ACCEPTED	roles=null
+binding-e1cabb97477849bd8b63253d7cf447d04bc779d7e7d4db25bc94dd0e78efffa9	binding	instance	ACCEPTED	roles=null
+create-795de5b7f5085a04769bc76e19857dbae9e37be738dab62d3853ad4ceca627c9	create	subnet	ACCEPTED	roles=[{"Member": "vcn", "Op": "create_vcn", "Token": "cic-ref:ocid1.compartment.oc1..demoscope0001:prod-vcn"}]
+create-9d58d770860cfbd9076ee5e10287d96c41a313f6cdb0d50c8a304c74d8402371	create	vcn	ACCEPTED	roles=null
+create-e1cabb97477849bd8b63253d7cf447d04bc779d7e7d4db25bc94dd0e78efffa9	create	instance	ACCEPTED	roles=[{"Member": "subnet", "Op": "create_subnet", "Token": "cic-ref:ocid1.compartment.oc1..demoscope0001:prod-subnet"}]

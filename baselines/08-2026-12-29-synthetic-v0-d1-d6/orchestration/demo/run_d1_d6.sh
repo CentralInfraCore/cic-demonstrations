@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The full synthetic v0 demonstration, D1-D6, against the pinned Relay tree and the provider simulator of the harness. Nothing real is called.
+#   run_d1_d6.sh <run-dir>        (must not exist)
+# Pins: V0_PINS (a harness pins file naming the Relay tree and commit), V0_HARNESS (the cic-demonstrations harness directory).
+set -uo pipefail
+RUN=${1:?run directory}; [ ! -e "$RUN" ] || { echo "REFUSED: $RUN exists" >&2; exit 2; }
+ORCH=$(cd "$(dirname "$0")/.." && pwd)
+export V0_HARNESS=${V0_HARNESS:-/home/sinkog/sync/git.partners/CentralInfraCore/cic-demonstrations/harness}
+export PINS_FILE=${V0_PINS:?V0_PINS names the pins file} XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} CIC_V0_CACHE=${CIC_V0_CACHE:?CIC_V0_CACHE}
+export V0_RELEASE=v0d V0_TMP=$RUN/tmp
+H=$V0_HARNESS; B=$ORCH/bin
+. "$H/env/_lib.sh"
+mkdir -p "$RUN"/{tmp,evidence,out}; chmod 777 "$RUN/tmp"; : > "$RUN/log.txt"
+IAC=$RUN/iac; git init -q -b main "$IAC"
+export V0_RELAY_COMMIT=$(. "$PINS_FILE"; echo "$RELAY_COMMIT")
+say() { printf '%s\n' "$*" | tee -a "$RUN/log.txt"; }
+fail() { say "FAILED: $*"; "$H/env/down.sh" >/dev/null 2>&1; exit 1; }
+field() { python3 -I -c "
+import json,sys
+l=sys.stdin.read().strip().replace('RESULT ','',1); a=json.loads(l) if l else {}
+for p in '$1'.split('.'):
+    a=a.get(p) if isinstance(a,dict) else None
+print('' if a is None else (json.dumps(a) if isinstance(a,(dict,list)) else a))"; }
+drv() { "$H/env/drive.sh" "$V0_RELEASE" relay "$@" 2>&1 | grep '^RESULT ' | head -1; }
+writes() { grep -vc '"method": "GET"' "$RT/stub-log/calls.jsonl" || true; }
+WORLD=$RT/stub-state/world.json
+edit() { python3 -I "$ORCH/demo/world_edit.py" "$WORLD" "$@" && chmod 666 "$WORLD"; }
+VCN=ocid1.vcn.oc1.eu-frankfurt-1.demovcn00000001; SUB=ocid1.subnet.oc1.eu-frankfurt-1.demosubnet0000001; INS=ocid1.instance.oc1.eu-frankfurt-1.demoinstance000001
+
+say "== D1 Bootstrap: the three objects exist at the provider before the Relay observes them"
+"$H/env/vault-up.sh" >/dev/null 2>&1 || fail "vault"
+"$H/env/release.sh" "$V0_RELEASE" > "$RUN/out/release.log" 2>&1 || fail "release: $(tail -3 "$RUN/out/release.log")"
+SCOPE=$(python3 -I -c "import json; print(json.load(open('$RT/rel/$V0_RELEASE/release.json'))['vcn_scope_id'])")
+"$H/env/fresh.sh" "$V0_RELEASE" "$H/provider-sim/world-three.json" || fail "fresh"
+say "provider objects: $(python3 -I -c "import json; w=json.load(open('$WORLD')); print({k:len(v) for k,v in w.items() if isinstance(v,list)})")"
+echo '{"note":"declared launch parameters: none for the synthetic run"}' > "$RUN/launch-params.json"; LP=$RUN/launch-params.json
+
+say "== D2 Observe: three owner-signed adoptions, then snapshot S0"
+A1=$(env CIC_DEMO_RESOURCE=$VCN "$H/env/drive.sh" "$V0_RELEASE" relay adopt:vcn 2>&1 | grep '^RESULT ' | head -1)
+A2=$(env CIC_DEMO_RESOURCE=$SUB "$H/env/drive.sh" "$V0_RELEASE" relay adopt:subnet 2>&1 | grep '^RESULT ' | head -1)
+A3=$(env CIC_DEMO_RESOURCE=$INS CIC_DEMO_EXPECT="cic-ref:$SCOPE:prod-subnet" "$H/env/drive.sh" "$V0_RELEASE" relay adopt:instance 2>&1 | grep '^RESULT ' | head -1)
+for n in 1 2 3; do eval "x=\$A$n"; [ "$(echo "$x" | field http)" = 200 ] || fail "adoption $n: ${x:0:300}"; done
+python3 -I - "$RUN" "$VCN" "$SUB" "$INS" "$A1" "$A2" "$A3" <<'PY'
+import json, sys
+run, vcn, sub, ins, a1, a2, a3 = sys.argv[1:]
+def ap(a): d = json.loads(a.replace("RESULT ", "", 1)); return d["answer"]["approval_digest"], d["answer"]["adopt"]["decision_digest"]
+objs = [{"role": "prod-vcn", "kind": "vcn", "resource_id": vcn, "parent_role": None}, {"role": "prod-subnet", "kind": "subnet", "resource_id": sub, "parent_role": "prod-vcn"},
+        {"role": "prod-instance", "kind": "instance", "resource_id": ins, "parent_role": "prod-subnet"}]
+adopt = {}
+for o, a in zip(objs, (a1, a2, a3)):
+    o["binding_approval"], dec = ap(a); adopt[o["kind"]] = {"approval": o["binding_approval"], "decision": dec, "resource_id": o["resource_id"]}
+json.dump(objs, open(run + "/objects-old.json", "w"), indent=1); json.dump(adopt, open(run + "/adopt.json", "w"), indent=1)
+PY
+snap() { python3 -I "$B/v0_state_snapshot.py" --iac "$IAC" --label "$1" --objects "$2" --launch-params "$LP"; }
+S0=$(snap S0 "$RUN/objects-old.json") || fail "snapshot S0"; say "S0 $S0"
+
+say "== D3 Evolve: three external changes, each observed and versioned (CIC undoes none)"
+edit set-tag vcns team net-a;      S1=$(snap S1 "$RUN/objects-old.json") || fail S1; say "S1 (vcn tag team=net-a) $S1"
+[ "$(echo "$S1" | field snapshot_digest)" != "$(echo "$S0" | field snapshot_digest)" ] || fail "the change of S1 is not visible in its snapshot"
+edit set-tag instances env stage;  S2=$(snap S2 "$RUN/objects-old.json") || fail S2; say "S2 (instance tag env=stage) $S2"
+[ "$(echo "$S2" | field snapshot_digest)" != "$(echo "$S1" | field snapshot_digest)" ] || fail "the change of S2 is not visible in its snapshot"
+edit set-tag vcns team net-b;      S3=$(snap S3 "$RUN/objects-old.json") || fail S3; say "S3 (vcn tag team=net-b) $S3"
+[ "$(echo "$S3" | field snapshot_digest)" != "$(echo "$S2" | field snapshot_digest)" ] || fail "the change of S3 is not visible in its snapshot"
+for k in vcn subnet instance; do drv list:$k > "$RUN/evidence/present-$k.line"; [ "$(field http < "$RUN/evidence/present-$k.line")" = 200 ] || fail "list $k"; done
+say "provider writes by the Relay through D3: $(writes)"
+
+say "== D4 Delete: instance, subnet, VCN removed outside CIC; the Relay records the confirmed absence and ends the bindings"
+edit remove instances; edit remove subnets; edit remove vcns
+say "provider objects: $(python3 -I -c "import json; w=json.load(open('$WORLD')); print({k:len(v) for k,v in w.items() if isinstance(v,list)})")"
+python3 -I - "$RUN" <<'PY'
+import json, sys
+run = sys.argv[1]; adopt = json.load(open(run + "/adopt.json"))
+for k in ("vcn", "subnet", "instance"):
+    present = json.loads(open("%s/evidence/present-%s.line" % (run, k)).read().replace("RESULT ", "", 1))["answer"]["evidence_base64"]
+    json.dump({"present_evidence_base64": present, "binding_approval_digest": adopt[k]["approval"], "binding_decision_digest": adopt[k]["decision"],
+               "resource_id": adopt[k]["resource_id"]}, open("%s/evidence/end-%s.req.json" % (run, k), "w"))
+PY
+chmod 644 "$RUN"/evidence/*.req.json
+# a still-existing object, or a mismatching one, is refused (negative controls); then the endings, dependents first
+neg=$("$H/env/drive.sh" "$V0_RELEASE" relay end:vcn "$RUN/evidence/end-vcn.req.json" 2>&1 | grep '^RESULT ' | head -1)
+say "ending the VCN before its dependents: http=$(echo "$neg" | field http) code=$(echo "$neg" | field answer.end.error.code)"
+: > "$RUN/absent.json"; echo "[" > "$RUN/absent.json"; first=1
+for k in instance subnet vcn; do
+  r=$("$H/env/drive.sh" "$V0_RELEASE" relay end:$k "$RUN/evidence/end-$k.req.json" 2>&1 | grep '^RESULT ' | head -1)
+  [ "$(echo "$r" | field http)" = 200 ] && [ "$(echo "$r" | field answer.end.state)" = ENDED ] || fail "ending $k: ${r:0:300}"
+  [ $first = 1 ] || echo "," >> "$RUN/absent.json"; first=0
+  python3 -I -c "
+import json,sys
+d=json.loads(sys.argv[1].replace('RESULT ','',1))['answer']
+print(json.dumps({'role':{'vcn':'prod-vcn','subnet':'prod-subnet','instance':'prod-instance'}['$k'],'kind':'$k','end_approval':d['approval_digest'],'evidence_digest':d['evidence_digest']}))" "$r" >> "$RUN/absent.json"
+  say "ended $k: $(echo "$r" | field answer.approval_digest | cut -c1-19)"
+done
+echo "]" >> "$RUN/absent.json"
+S4=$(python3 -I "$B/v0_state_snapshot.py" --iac "$IAC" --label S4 --absent "$RUN/absent.json" --launch-params "$LP") || fail "snapshot S4"; say "S4 (confirmed absence) $S4"
+W_D4=$(writes); say "provider writes by the Relay through D4: $W_D4"
+[ "$W_D4" = 0 ] || fail "the Relay wrote to the provider before an Approval of a create"
+
+say "== D5 Select and promote: S2 (not S3, not the empty state)"
+S2C=$(echo "$S2" | field state_commit)
+P=$(python3 -I "$B/v0_promote.py" --iac "$IAC" --state-commit "$S2C") || fail "promotion"; say "promote $P"
+IC=$(echo "$P" | field intent_commit)
+python3 -I "$B/v0_execute_intent.py" --iac "$IAC" --intent-commit "$IC" --out "$RUN/out/dry.json" | tee -a "$RUN/log.txt"
+say "provider writes after the dry run: $(writes)"
+
+say "== D6 Reconstruct: the owner authorises; the Relay creates and binds VCN, Subnet, Instance from the intent"
+python3 -I "$B/v0_execute_intent.py" --iac "$IAC" --intent-commit "$IC" --authorise --out "$RUN/out/execute.json" | tee -a "$RUN/log.txt" || { cat "$RUN/out/execute.json" >> "$RUN/log.txt" 2>/dev/null; fail "execution"; }
+python3 -I - "$RUN" <<'PY'
+import json, sys
+run = sys.argv[1]; res = json.load(open(run + "/out/execute.json"))["results"]; old = json.load(open(run + "/objects-old.json"))
+new = []
+for o, r in zip(old, res):
+    n = dict(o); n["resource_id"] = r["object"].split("|", 1)[1]; n["binding_approval"] = r["approval_digest"]
+    if o["kind"] == "instance":
+        n["relation_proof"] = "create-with-parent-role"
+    new.append(n)
+json.dump(new, open(run + "/objects-new.json", "w"), indent=1)
+PY
+S5=$(snap S5 "$RUN/objects-new.json") || fail "snapshot S5"; say "S5 (restored) $S5"
+say "provider writes by the Relay in total: $(writes) (the three creates)"
+python3 -I "$B/v0_compare.py" --iac "$IAC" --selected "$S2C" --restored "$(echo "$S5" | field state_commit)" --not "$(echo "$S3" | field state_commit)" > "$RUN/out/compare.json"; CMP=$?
+say "selected-versus-restored: $(python3 -I -c "import json; d=json.load(open('$RUN/out/compare.json')); print(d['verdict'], d['mismatches'], 'differs from S3:', len(d['differs_from']['differences']), 'differences')")"
+
+say "== Offline verification"
+"$H/measure/packages-verify.sh" "$V0_RELEASE" relay "$RUN/out/packages" > "$RUN/out/packages-verify.log" 2>&1; PV=$?
+say "packages: $(cut -f4 "$RUN/out/packages/packages.tsv" | sort | uniq -c | tr '\n' ' ')"
+python3 -I "$B/v0_verify_endings.py" "$RUN/out/packages/state" | tee "$RUN/out/endings.json" | tee -a "$RUN/log.txt"
+cp "$WORLD" "$RUN/out/provider-world-final.json" 2>/dev/null
+"$H/env/down.sh" >/dev/null 2>&1
+say "state branch: $(git -C "$IAC" log --format='%h %s' state | tr '\n' '|' | cut -c1-600)"
+say "intent branch: $(git -C "$IAC" log --format='%h %s' intent | tr '\n' '|' | cut -c1-300)"
+say "done"
