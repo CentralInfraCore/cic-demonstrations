@@ -1,0 +1,10 @@
+{
+ "state": {
+  "ok": false,
+  "count": 6,
+  "head": "37f3bd482eea4d156eaafe7352fa22f9ebd92a2b",
+  "problems": [
+   "37f3bd482eea: the signature does not verify (the commit, its parent, its branch or its key differs from what was signed)"
+  ]
+ }
+}

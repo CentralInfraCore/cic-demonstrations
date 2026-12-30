@@ -1,0 +1,4 @@
+ok  	centralrelay/cmd/relay	0.126s
+VCN case: real schema, correspondence, primitive release and release policy; synthetic manifest signer, trust bundle and forms identity
+ok  	centralrelay/cmd/relay	0.753s
+release /run/user/1000/cic-real-v0d1d6/rel/v0d1d6-run written; relay binary sha256 e2804a5a9620923f746179ea9ced1c16e4b7ad6e4d5e7e4c337c6ec7f5d47587

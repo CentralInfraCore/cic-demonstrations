@@ -1,0 +1,71 @@
+== runner.console ==
+== D1 Bootstrap (owner): the two objects exist at OCI before the Relay observes them
+target: only resource_id changed (ocid1.vcn.<redacted>... -> ocid1.vcn.<redacted>...)
+e317c464036e6c934a299c9ef74674db257e4e986f1a873043d4652d314a4f26  ~/sync/claude_factory/CIC/v0-orchestration/runs/real-5/target-vcn-v0.json
+relay up; admission lines: 9
+== D2 Observe: two owner-signed adoptions, then snapshot S0
+S0 {"label": "S0", "state_commit": "f81b3f57990600d56fe4fe140c658cd4194d05ba", "snapshot_digest": "sha256:d9f5ef54dadbaaa7c10fa99693d3511652a6303bb3c11dfc4c3c11d23f59ca82", "path": "snapshots/S0.json"}
+== D3 Evolve (owner): three external changes, each observed and versioned (CIC undoes none)
+>> OWNER STEP: VCN tag team=net-a
+   (in another terminal: RUN=~/sync/claude_factory/CIC/v0-orchestration/runs/real-5 owner-v0.sh d3a)
+   owner step 'D3a:' seen
+S1 (vcn tag team=net-a) {"label": "S1", "state_commit": "b68416f70fafbc85cf50c0390a6399fe0adfab60", "snapshot_digest": "sha256:c6f042ae7681112089677ba5030f63d81294bb5c274c5b25484f16d257193f3d", "path": "snapshots/S1.json"}
+>> OWNER STEP: subnet tag env=stage
+   (in another terminal: RUN=~/sync/claude_factory/CIC/v0-orchestration/runs/real-5 owner-v0.sh d3b)
+   owner step 'D3b:' seen
+S2 (subnet tag env=stage) {"label": "S2", "state_commit": "1e3aec8975c73c6bcafd4d25f2ac1a5124a85478", "snapshot_digest": "sha256:7bee3d13efc56ed8de0b53c36092198a8f1664feb7a6237b4dc11a9afde1763b", "path": "snapshots/S2.json"}
+>> OWNER STEP: VCN tag team=net-b
+   (in another terminal: RUN=~/sync/claude_factory/CIC/v0-orchestration/runs/real-5 owner-v0.sh d3c)
+   owner step 'D3c:' seen
+S3 (vcn tag team=net-b) {"label": "S3", "state_commit": "498ee459625195888e284534dbdbabbfc5422374", "snapshot_digest": "sha256:95af886c64dce6a3a5eb9b018ffc92d2ff36bc9fc55e16007f4dfd40664abf1e", "path": "snapshots/S3.json"}
+== D4 Delete (owner): subnet vcn removed outside CIC; the Relay records the confirmed absence and ends the bindings
+>> OWNER STEP: delete subnet vcn (owner credentials)
+   (in another terminal: RUN=~/sync/claude_factory/CIC/v0-orchestration/runs/real-5 owner-v0.sh d4)
+   owner step 'D4 done' seen
+ending the VCN before its dependents: http=422 code=HAS_DEPENDENTS
+ended subnet: sha256:d59024b156ac
+ended vcn: sha256:b66ee7a8c8be
+S4 (confirmed absence) {"label": "S4", "state_commit": "dc61919f01fe502c32e5f1d8247036522a23caf6", "snapshot_digest": "sha256:bae215ab93f0c9c9d44333b651d1794af4ce0acdcaa2fed016f055f4f94e7ab9", "path": "snapshots/S4.json"}
+== D5 Select and promote: S2 (not S3, not the empty state)
+promote {"intent_commit": "06f85c52ee880c561841426ba22f50e2da05128f", "source_state_commit": "1e3aec8975c73c6bcafd4d25f2ac1a5124a85478", "source_snapshot_digest": "sha256:7bee3d13efc56ed8de0b53c36092198a8f1664feb7a6237b4dc11a9afde1763b", "tree": "08caa06c39c144d12b10d7f60b17f7ca7c0c6c57"}
+Traceback (most recent call last):
+  File "~/sync/claude_factory/CIC/v0-orchestration/bin/v0_execute_intent.py", line 99, in <module>
+    main()
+    ~~~~^^
+  File "~/sync/claude_factory/CIC/v0-orchestration/bin/v0_execute_intent.py", line 66, in main
+    rel = json.load(open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "cic-demo", "rel", os.environ["V0_RELEASE"], "release.json")))
+                    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/run/user/1000/cic-demo/rel/v0d1d6-run/release.json'
+>> OWNER STEP: confirm D5: the dry run above sent nothing; the next step is the first Relay write to OCI (two creates)
+   (in another terminal: RUN=~/sync/claude_factory/CIC/v0-orchestration/runs/real-5 owner-v0.sh audit-writes   # must show 0 writes by the writer so far; then: touch ~/sync/claude_factory/CIC/v0-orchestration/runs/real-5/owner/confirm-d5)
+   owner step 'd5' seen
+== D6 Reconstruct: the owner authorises; the Relay creates and binds vcn subnet from the intent
+Traceback (most recent call last):
+  File "~/sync/claude_factory/CIC/v0-orchestration/bin/v0_execute_intent.py", line 99, in <module>
+    main()
+    ~~~~^^
+  File "~/sync/claude_factory/CIC/v0-orchestration/bin/v0_execute_intent.py", line 66, in main
+    rel = json.load(open(os.path.join(os.environ["XDG_RUNTIME_DIR"], "cic-demo", "rel", os.environ["V0_RELEASE"], "release.json")))
+                    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/run/user/1000/cic-demo/rel/v0d1d6-run/release.json'
+FAILED: execution
+STOP: no retry. The relay stays up for inspection; close it by the checklist (token revocation first).
+
+== resume.console ==
+== RESUME at D5 (the D1-D4 results of this run are kept: S0-S4 on the state branch)
+== D5 Select and promote: S2 (not S3, not the empty state)
+promote {"intent_commit": "fa52e5e78b22465633de2f392ff4a174686a7177", "source_state_commit": "1e3aec8975c73c6bcafd4d25f2ac1a5124a85478", "source_snapshot_digest": "sha256:7bee3d13efc56ed8de0b53c36092198a8f1664feb7a6237b4dc11a9afde1763b", "tree": "08caa06c39c144d12b10d7f60b17f7ca7c0c6c57"}
+{"intent_commit": "fa52e5e78b22465633de2f392ff4a174686a7177", "plan": [{"step": "create:vcn", "role": "prod-vcn", "parent": null}, {"step": "create:subnet", "role": "prod-subnet", "parent": "prod-vcn"}], "sent": false}
+>> OWNER STEP: confirm D5: the dry run above sent nothing; the next step is the first Relay write to OCI (two creates)
+   (in another terminal: RUN=~/sync/claude_factory/CIC/v0-orchestration/runs/real-5 owner-v0.sh audit-writes   # must show 0 writes by the writer so far; then: touch ~/sync/claude_factory/CIC/v0-orchestration/runs/real-5/owner/confirm-d5)
+   owner step 'd5' seen
+== D6 Reconstruct: the owner authorises; the Relay creates and binds vcn subnet from the intent
+{"intent_commit": "fa52e5e78b22465633de2f392ff4a174686a7177", "created": ["prod-vcn", "prod-subnet"], "complete": true}
+S5 (restored) {"label": "S5", "state_commit": "e6794cb5991d229b407efb98ec4576072bad291e", "snapshot_digest": "sha256:cfc7e4bc7372481a94b616c1cbb2a384881e76464d63ba87a8eb8a86fbd8082b", "path": "snapshots/S5.json"}
+selected-versus-restored: MATCH [] differs from S3: 1 differences
+== Offline verification
+packages:       6 ACCEPTED 
+{"endings": 2, "problems": []}
+state branch: e6794cb state: S5 sha256:cfc7e4bc7372481a94b616c1cbb2a384881e76464d63ba87a8eb8a86fbd8082b|dc61919 state: S4 sha256:bae215ab93f0c9c9d44333b651d1794af4ce0acdcaa2fed016f055f4f94e7ab9|498ee45 state: S3 sha256:95af886c64dce6a3a5eb9b018ffc92d2ff36bc9fc55e16007f4dfd40664abf1e|1e3aec8 state: S2 sha256:7bee3d13efc56ed8de0b53c36092198a8f1664feb7a6237b4dc11a9afde1763b|b68416f state: S1 sha256:c6f042ae7681112089677ba5030f63d81294bb5c274c5b25484f16d257193f3d|f81b3f5 state: S0 sha256:d9f5ef54dadbaaa7c10fa99693d3511652a6303bb3c11dfc4c3c11d23f59ca82|
+intent branch: fa52e5e intent: promote S2 (state 1e3aec8975c7, snapshot sha256:7bee3d13efc56ed8de0b53c36092198a8f1664feb7a6237b4dc11a9afde1763b)|06f85c5 intent: promote S2 (state 1e3aec8975c7, snapshot sha256:7bee3d13efc56ed8de0b53c36092198a8f1664feb7a6237b4dc11a9afde1763b)|
+done: the relay is still up; close it by the checklist (revoke the writer token first)
