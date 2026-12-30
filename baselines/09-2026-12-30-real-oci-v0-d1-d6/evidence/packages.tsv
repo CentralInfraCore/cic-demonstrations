@@ -1,0 +1,6 @@
+adoption-5ae0d2c1e7c02bb4926abc29bc2230037fdfcb74e50338a95f644f9ab85250a2	adoption	subnet	ACCEPTED	roles=null
+adoption-7627ce4600ae910cbca8d66ca4f7eecb1f0c3fb918406dd3b8d42629707f14a6	adoption	vcn	ACCEPTED	roles=null
+binding-64b46b515b471d4cc17b90f17248242b41887f27999123b7a667d653d51823e5	binding	vcn	ACCEPTED	roles=null
+binding-e1c782bd07aff194fce6a9c42ca0e6c522dea83636e8b0acec99f6eb35cc6a35	binding	subnet	ACCEPTED	roles=null
+create-64b46b515b471d4cc17b90f17248242b41887f27999123b7a667d653d51823e5	create	vcn	ACCEPTED	roles=null
+create-e1c782bd07aff194fce6a9c42ca0e6c522dea83636e8b0acec99f6eb35cc6a35	create	subnet	ACCEPTED	roles=[{"Member": "vcn", "Op": "create_vcn", "Token": "cic-ref:ocid1.compartment.<redacted>:cic-v0-vcn"}]

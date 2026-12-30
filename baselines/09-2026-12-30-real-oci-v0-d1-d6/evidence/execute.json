@@ -1,0 +1,25 @@
+{
+ "intent_commit": "fa52e5e78b22465633de2f392ff4a174686a7177",
+ "source_state_commit": "1e3aec8975c73c6bcafd4d25f2ac1a5124a85478",
+ "results": [
+  {
+   "role": "prod-vcn",
+   "kind": "vcn",
+   "http": 200,
+   "bound": true,
+   "approval_digest": "sha256:64b46b515b471d4cc17b90f17248242b41887f27999123b7a667d653d51823e5",
+   "object": "obj|ocid1.vcn.<redacted>",
+   "answer": null
+  },
+  {
+   "role": "prod-subnet",
+   "kind": "subnet",
+   "http": 200,
+   "bound": true,
+   "approval_digest": "sha256:e1c782bd07aff194fce6a9c42ca0e6c522dea83636e8b0acec99f6eb35cc6a35",
+   "object": "obj|ocid1.subnet.<redacted>",
+   "answer": null
+  }
+ ],
+ "complete": true
+}
