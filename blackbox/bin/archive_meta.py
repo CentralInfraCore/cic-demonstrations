@@ -42,23 +42,46 @@ for root, _d, files in os.walk(ev):
 abi = None
 for root, _d, files in os.walk(ev):
     for f in files:
-        if f.endswith(".response.json"):
-            m = re.search(r'"ProfileDigest": ?"(sha256:[0-9a-f]+)"', open(os.path.join(root, f)).read())
+        if f.endswith(".decisions.json"):
+            m = re.search(r'"profile_id":"[^"]*","profile_digest":"(sha256:[0-9a-f]+)"|"profile_digest":"(sha256:[0-9a-f]+)"', open(os.path.join(root, f)).read())
             if m:
-                abi = m.group(1)
+                abi = m.group(1) or m.group(2)
                 break
     if abi:
         break
+relay_sha = None
+sd = os.path.join(ev, "status")
+for f in sorted(os.listdir(sd)) if os.path.isdir(sd) else []:
+    if f.startswith("up-") and f.endswith(".log"):
+        m = re.search(r"relay binary sha256 ([0-9a-f]{64})", open(os.path.join(sd, f)).read())
+        if m:
+            relay_sha = "sha256:" + m.group(1)
+            break
+verifiers = {}
+vd = os.path.join(work, "bin", "verifiers")
+for t in ("m5verify", "o1verify"):
+    if os.path.exists(os.path.join(vd, t)):
+        verifiers[t] = "sha256:" + sh("sha256sum", os.path.join(vd, t)).split()[0]
 rel = {}
 for root, _d, files in os.walk(ev):
-    if "relay.log" in files:
-        txt = open(os.path.join(root, "relay.log"), errors="replace").read()
-        m = re.search(r"Module admitted\. (\S+) checksum (\w+)", txt)
-        rel = {"admitted": m and m.group(1), "checksum": m and m.group(2)}
+    for f in sorted(files):
+        if f.startswith("up-") and f.endswith(".log"):
+            for line in open(os.path.join(root, f), errors="replace"):
+                if '"Module admitted."' in line:
+                    try:
+                        d = json.loads(line)
+                    except ValueError:
+                        continue
+                    if str(d.get("module_id", "")).startswith("oracle-cloud"):
+                        rel = {"module_id": d["module_id"], "checksum": "sha256:" + d["checksum"] if not str(d["checksum"]).startswith("sha256:") else d["checksum"], "trust_state": d.get("trust_state")}
+                        break
+        if rel:
+            break
+    if rel:
         break
 doc = {"oracle_module_wasm_sha256": "sha256:" + sha, "wasm_admitted_by_the_relay": rel, "abi_profile_digest": abi,
        "mock_version": first and first["mock_version"], "catalog_digest": first and first["catalog_digest"],
-       "relay_binary_sha256": sh("sha256sum", os.path.join(work, "xdg", "cic-demo", "bin", "relay")).split()[0] if os.path.exists(os.path.join(work, "xdg", "cic-demo", "bin", "relay")) else None,
+       "relay_binary_sha256": relay_sha, "offline_verifier_binaries": verifiers,
        "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "ended_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "duration_seconds": int(time.time()) - t0,
        "runner": {"platform": platform.platform(), "python": platform.python_version(), "docker": sh("docker", "--version"), "cpus": os.cpu_count(), "openssl": sh("openssl", "version"),
                   "git_head": sh("git", "-C", bb, "rev-parse", "HEAD"), "git_dirty": bool(sh("git", "-C", bb, "status", "--porcelain", "--", bb))}}

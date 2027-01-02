@@ -81,5 +81,15 @@ python3 -I mock/run.py --catalog catalog/resources.json --state-dir <dir> --ctl-
 ```
 It prints one JSON line with the ports it bound.
 
+## The whole black-box run (stage 2)
+```
+bash env/setup.sh <work-dir>                      # pinned sources and images, the engine, the WASM built from the pinned Oracle-module source, the SDK source
+bash bin/run_all.sh <work-dir> <evidence-dir>     # mock tests, BB-01..BB-09 each in a fresh isolated environment, offline verification, report, SHA256SUMS
+```
+`env/up.sh` brings up the throw-away Vault, the Relay and the mock on isolated Docker networks (the control interface is on a network the Relay is
+not on); `env/down.sh` stops only what the run started. Scenarios are in `scenarios/`, shared code in `lib/`, the offline verification (BB-09) in
+`bin/verify_offline.py`, the report in `bin/report.py` (PASS, FAIL, SKIP and INCOMPLETE apart), the findings in `FINDINGS.md`. The manual-only
+GitHub Actions workflow is `.github/workflows/oci-blackbox.yml` (`workflow_dispatch` only; it has not been run: push and dispatch are held).
+
 ## Licence
 CC BY-NC-SA 4.0, as the rest of this repository (`LICENSING.md`).

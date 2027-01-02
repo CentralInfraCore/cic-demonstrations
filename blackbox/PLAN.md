@@ -49,6 +49,14 @@ Historical v0 regression inputs (`harness/baselines/f04.env`): module `5644888d`
 - The SDK check found six real differences in the first version of the catalog (three mandatory list filters, two create fields the SDK
   does not mandate, a private-IP state field); all were fixed by the SDK's contract, none by weakening the check.
 
+## 3b. Stage 2: done in local commits (no push)
+The WASM is built from the pinned Oracle-module source (`b8b503a`, TinyGo image by digest); the Relay admitted it. BB-01 (observation of VCN, Subnet,
+Instance, per-object comparison, the three separate measurements, the Relay's provider writes from the provider's own audit), BB-02/03/04
+(drift, authorized and unauthorized update), BB-05/06 (dependency protection judged separately at the Relay and at the provider; external
+delete, binding end, re-creation), BB-07 (baseline 09 D1-D6 orchestration on VCN and Subnet with chained signatures), BB-08 (read faults, listing
+faults, five write faults each in its own environment), BB-09 (the existing offline verifiers over the kept evidence, with no stack running).
+Findings BB-F1..BB-F10 are in `FINDINGS.md`. The Instance is not run through D1-D6 (BB-F3); general ComputeResource claims are not graded as proven.
+
 ## 4. Not in this stage
 - BB-01 to BB-09 driven through the real Relay and the WASM guest; the recorded semantic test vectors.
 - The WASM build from the current module source (the builder image of the module is a local TinyGo image; it has to be built and the

@@ -1,0 +1,28 @@
+{
+ "abi_profile_digest": "sha256:abc555f4c59d03022dd1892b2c33fc8ad5b1323297dd2f39c5477c3d72d44761",
+ "catalog_digest": "0a558b928d358cc247008475a65e167ddcf40446364ef7c494c48f00827176d0",
+ "duration_seconds": 720,
+ "ended_utc": "2027-01-02T15:54:57Z",
+ "mock_version": "0.1.0",
+ "offline_verifier_binaries": {
+  "m5verify": "sha256:0abc0527786944f58931ddbd816d9201cf83a502e9bc30cb05208828ed9bbdec",
+  "o1verify": "sha256:ef664d659310d4a783a5ca84eb2d740a187d78f56e73458379c083efb697e5e5"
+ },
+ "oracle_module_wasm_sha256": "sha256:b49fc1b7cb14fd3497500f2f2c4fbbbb2a8abdd4f47790290a3a62511b9390e5",
+ "relay_binary_sha256": "sha256:e2804a5a9620923f746179ea9ced1c16e4b7ad6e4d5e7e4c337c6ec7f5d47587",
+ "runner": {
+  "cpus": 12,
+  "docker": "Docker version 29.9.3, build 5457199",
+  "git_dirty": true,
+  "git_head": "37cd176a40256662093ee9a3aac71a255013bad1",
+  "openssl": "OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)",
+  "platform": "Linux-7.0.0-56-generic-x86_64-with-glibc2.43",
+  "python": "3.14.4"
+ },
+ "started_utc": "2027-01-02T15:42:57Z",
+ "wasm_admitted_by_the_relay": {
+  "checksum": "sha256:b49fc1b7cb14fd3497500f2f2c4fbbbb2a8abdd4f47790290a3a62511b9390e5",
+  "module_id": "oracle-cloud@0.1.0",
+  "trust_state": "authenticated"
+ }
+}
