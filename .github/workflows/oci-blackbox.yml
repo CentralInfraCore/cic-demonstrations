@@ -27,9 +27,6 @@ jobs:
   blackbox:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    env:
-      WORK: ${{ github.workspace }}/../bbwork
-      EVIDENCE: ${{ github.workspace }}/../bbevidence
     steps:
       - name: Check out the repository at the dispatched commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -41,6 +38,9 @@ jobs:
           LABEL: ${{ inputs.label }}
         run: |
           set -euo pipefail
+          # the work and evidence directories live in the runner's temp directory (an absolute path without "..", which the artifact upload requires)
+          echo "WORK=$RUNNER_TEMP/bbwork" >> "$GITHUB_ENV"
+          echo "EVIDENCE=$RUNNER_TEMP/bbevidence" >> "$GITHUB_ENV"
           case "$LABEL" in *[!A-Za-z0-9-]*) echo "the label has other characters than letters, digits and dash" >&2; exit 2;; esac
           docker --version; python3 --version; openssl version; git --version
           test -f blackbox/env/pins.env
@@ -88,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: oci-blackbox-${{ inputs.label }}-${{ github.run_id }}
-          path: ${{ env.EVIDENCE }}
+          path: ${{ runner.temp }}/bbevidence
           if-no-files-found: warn
           retention-days: 30
 
