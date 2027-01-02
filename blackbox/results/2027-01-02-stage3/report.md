@@ -1,6 +1,6 @@
 # OCI black-box run
 
-WASM sha256 `sha256:3db995d2241355041df949e82b9338a5fd0aa9faef5a4f16935eafa70fc0a48d`, mock 0.1.0, catalog `c245261e23b739d09e9991758af8dd82112062db906d4104096b4f21a607e5d1`, duration 696s, runner git `1ddd7e13598e1816326af8810205facf3c9f5eda`
+WASM sha256 `sha256:3db995d2241355041df949e82b9338a5fd0aa9faef5a4f16935eafa70fc0a48d`, mock 0.1.0, catalog `c245261e23b739d09e9991758af8dd82112062db906d4104096b4f21a607e5d1`, duration 834s, runner git `1989c346905fb562d7ab6a9f5c7b766259bb492d`
 
 PASS 19 | FAIL 0 | SKIP 0 | INCOMPLETE 0
 

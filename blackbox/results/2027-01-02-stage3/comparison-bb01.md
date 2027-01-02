@@ -10,7 +10,7 @@ Six views of each object: the mock's actual state, the raw provider response the
 - recorded vector (expected observed state): `{"availability_domain": "AD-1", "compartment": "ocid1.compartment.oc1..demoscope0001", "name": "prod-instance", "shape": "VM.Standard.E2.1.Micro", "source_details": {"imageId": "ocid1.image.oc1.eu-frankfurt-1.demoimage00000001", "sourceType": "image"}, "tags.env": "prod"}` -> equal: **True**
 - effective configuration differs from the mock's actual members: `{}`; members only in the effective configuration: `["bootVolume", "subnetId"]`; actual members not in it: `["id", "launchMode", "lifecycleState", "region", "timeCreated"]`
 - semantic projection (registry correspondence): config `{"availability_zone": "AD-1", "tags": [{"key": "env", "value": "prod"}]}`, state `{"power_state": "running", "provider_id": "ocid1.instance.oc1.eu-frankfurt-1.8f6bea29a0c296238fa03c163e5c050728d72ba455b5f94da2498518027c"}`, coverage `{"/availability_zone": "observed", "/os_image": "unobserved", "/tags/{key=env}/value": "observed"}`
-- verdict object: **INCOMPLETE**; existing verifier: `chain 92723f934a72 | verdict: [] | evidence: VERIFIED | acceptance: ACCEPTED | full_acceptance: ACCEPTED`
+- verdict object: **INCOMPLETE**; existing verifier: `chain e5b046256225 | verdict: [] | evidence: VERIFIED | acceptance: ACCEPTED | full_acceptance: ACCEPTED`
 
 ## subnet `ocid1.subnet.oc1.eu-frankfurt-1.5cea8f5eae6804c5a71b5960f4e7e0cf2922721374cddc7e875e387443a0`
 
@@ -20,7 +20,7 @@ Six views of each object: the mock's actual state, the raw provider response the
 - recorded vector (expected observed state): `{"cidr": "10.0.1.0/24", "compartment": "ocid1.compartment.oc1..demoscope0001", "name": "prod-subnet", "tags.env": "prod", "vcn": "ocid1.vcn.oc1.eu-frankfurt-1.bd454f4b5da611462f73225516f0c293203958dbed2cbd2fa236f2561c69"}` -> equal: **True**
 - effective configuration differs from the mock's actual members: `{}`; members only in the effective configuration: `[]`; actual members not in it: `["id", "lifecycleState", "timeCreated", "virtualRouterIp", "virtualRouterMac"]`
 - semantic projection (registry correspondence): config `{"cidr_block": "10.0.1.0/24", "public_access": false, "tags": [{"key": "env", "value": "prod"}]}`, state `{"lifecycle_state": "available"}`, coverage `{"/availability_zone": "unobserved", "/cidr_block": "observed", "/dns_label": "unobserved", "/public_access": "observed", "/tags/{key=env}/value": "observed"}`
-- verdict object: **CONFORMANT**; existing verifier: `chain d6f32ffa1ae5 | verdict: ['CONFORMANT'] | evidence: VERIFIED | acceptance: ACCEPTED | full_acceptance: ACCEPTED`
+- verdict object: **CONFORMANT**; existing verifier: `chain 311147f33942 | verdict: ['CONFORMANT'] | evidence: VERIFIED | acceptance: ACCEPTED | full_acceptance: ACCEPTED`
 
 ## vcn `ocid1.vcn.oc1.eu-frankfurt-1.bd454f4b5da611462f73225516f0c293203958dbed2cbd2fa236f2561c69`
 
@@ -30,7 +30,7 @@ Six views of each object: the mock's actual state, the raw provider response the
 - recorded vector (expected observed state): `{"cidr": ["10.0.0.0/16", "10.1.0.0/16"], "compartment": "ocid1.compartment.oc1..demoscope0001", "name": "prod-vcn", "tags.env": "prod", "tags.team": "net"}` -> equal: **True**
 - effective configuration differs from the mock's actual members: `{}`; members only in the effective configuration: `[]`; actual members not in it: `["defaultDhcpOptionsId", "defaultRouteTableId", "defaultSecurityListId", "id", "lifecycleState", "timeCreated", "vcnDomainName"]`
 - semantic projection (registry correspondence): config `{"cidr_block": "10.0.0.0/16", "dns_label": "prod", "secondary_cidr_blocks": ["10.1.0.0/16"], "tags": [{"key": "env", "value": "prod"}, {"key": "team", "value": "net"}]}`, state `{"lifecycle_state": "available"}`, coverage `{"/cidr_block": "observed", "/dns_label": "observed", "/ipv6_enabled": "unobserved", "/secondary_cidr_blocks": "observed", "/tags/{key=env}/value": "observed", "/tags/{key=team}/value": "observed"}`
-- verdict object: **CONFORMANT**; existing verifier: `chain 5e02e105180c | verdict: ['CONFORMANT'] | evidence: VERIFIED | acceptance: ACCEPTED | full_acceptance: ACCEPTED`
+- verdict object: **CONFORMANT**; existing verifier: `chain 83bac56bdfa8 | verdict: ['CONFORMANT'] | evidence: VERIFIED | acceptance: ACCEPTED | full_acceptance: ACCEPTED`
 
 ## Semantic grading
 
