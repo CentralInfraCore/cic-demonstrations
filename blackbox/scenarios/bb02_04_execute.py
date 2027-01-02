@@ -84,7 +84,7 @@ def main():
         res, txt = s.drive(step, None if k == "vcn" else k, CIC_DEMO_RESOURCE=s.id(k), CIC_DEMO_TAG="env", CIC_DEMO_TAG_TO="prod")
         wr = s.relay_writes(m)
         ans = (res or {}).get("answer", {})
-        chk.check("BB-03 authorized update of %s completes" % k, bool(res) and res["http"] == 200 and ans.get("state") == "COMPLETED", "HTTP 200 COMPLETED", {"http": res and res["http"], "state": ans.get("state"), "error": ans.get("error")})
+        chk.check("BB-03 authorized update of %s completes" % k, bool(res) and res["http"] == 200 and ans.get("state") == "COMPLETED" and ans.get("succeeded") is True, "HTTP 200 COMPLETED succeeded=true", {"http": res and res["http"], "state": ans.get("state"), "succeeded": ans.get("succeeded"), "error": ans.get("error")})
         exp_path = "/20160918/%s/%s" % (f.COLL[k], s.id(k))
         chk.check("BB-03 audit: exactly one Relay write on %s, PUT to the object, applied" % k, wr["write_attempts"] == 1 and wr["write_applied"] == 1 and wr["writes"][0]["method"] == "PUT" and wr["writes"][0]["path"] == exp_path, "1 PUT %s applied" % exp_path, wr["writes"])
         ap = ans.get("record", {}).get("approval_digest")

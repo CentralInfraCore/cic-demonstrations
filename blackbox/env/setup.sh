@@ -39,7 +39,13 @@ json.dump({'module_repository':'CentralInfraCore/cic-module-oracle-cloud','modul
  'reproducible_bytes':False,'note':'TinyGo output embeds build state; a rebuild gives another raw digest. The artifact of a run is pinned by this digest.'},
  open(sys.argv[6],'w'),indent=1,sort_keys=True)" "$ORACLE_MODULE_COMMIT" "$TINYGO_IMAGE" "$TG" "$WASM_SHA" "$(stat -c %s "$WORK/artifacts/oracle-module.wasm")" "$WORK/artifacts/wasm-build.json"
 log "   oracle-module.wasm sha256 $WASM_SHA"
-log "5/5 Go module cache and the pins file"
+log "5/6 the OCI SDK module at the pinned version (the API contract check reads its source; nothing of it runs)"
+mkdir -p "$WORK/src/sdk-mod"
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOFLAGS=-buildvcs=false -e GOTOOLCHAIN=local -e GOMODCACHE=/m -e GOCACHE=/gc -e GOPATH=/tmp/gp \
+  -v "$WORK/src/sdk-mod:/m" -v "$CIC_V0_CACHE/gocache:/gc" -w /tmp "$GO_IMAGE" sh -c 'mkdir -p /tmp/x && cd /tmp/x && go mod init bbsdk >/dev/null 2>&1 && go mod download github.com/oracle/oci-go-sdk/v65@v65.121.0'
+SDK_CORE=$(ls -d "$WORK"/src/sdk-mod/github.com/oracle/oci-go-sdk/v65@v65.121.0/core)
+log "   SDK core $SDK_CORE"
+log "6/6 Go module cache and the pins file"
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOFLAGS=-buildvcs=false -e GOTOOLCHAIN=local -e GOMODCACHE=/go/pkg/mod -e GOCACHE=/gc \
   -v "$CIC_V0_CACHE/gomod:/go/pkg/mod" -v "$CIC_V0_CACHE/gocache:/gc" -v "$WORK/src/relay:/src:ro" -w /src "$GO_IMAGE" go mod download
 PINS=$WORK/PINS.bb.env
@@ -52,5 +58,6 @@ PINS=$WORK/PINS.bb.env
   echo "ENGINE_BIN=$WORK/bin/engine/cic-primitive-eval"
   echo "TARGET_JSON=$HARNESS/scenario/target.json"
   echo "TARGET_SUBNET_JSON=$HARNESS/scenario/target-subnet.json"
+  echo "SDK_CORE=$SDK_CORE"
 } > "$PINS"
 log "pins file $PINS"

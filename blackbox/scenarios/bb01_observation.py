@@ -80,6 +80,8 @@ def main():
         steps[kind] = s
 
     state = c.copy_relay_state(env, os.path.join(out, "relay"))
+    import bbflow  # noqa: E402
+    bbflow.Stack(work, out).keep_run_material()
     final = c.export(env)
     audit = c.audit_records(env)
     json.dump(final, open(os.path.join(out, "mock-final.json"), "w"), indent=1, sort_keys=True)
@@ -89,11 +91,17 @@ def main():
     rows, vtxt = c.packages_verify(env, os.path.join(out, "packages"))
     result = vectors.compare(a, world, steps, final, audit, audit_after_setup, state, registry, rows)
     result["packages_verify"] = rows
+    result["checks"] = vectors.grade(result, steps, rows)
+    result["check_summary"] = {"pass": sum(r["result"] == "PASS" for r in result["checks"]), "fail": sum(r["result"] == "FAIL" for r in result["checks"])}
+    result["semantic"] = vectors.semantic(result)
     json.dump(result, open(os.path.join(out, "result.json"), "w"), indent=1, sort_keys=True)
     json.dump({k: {kk: vv for kk, vv in v.items() if kk not in ("set_answer", "verification", "observed_record")} for k, v in steps.items()},
               open(os.path.join(out, "steps.json"), "w"), indent=1, sort_keys=True)
     json.dump({k: v.get("set_answer") for k, v in steps.items()}, open(os.path.join(out, "set-answers.json"), "w"), indent=1, sort_keys=True)
-    print(json.dumps(result["summary"], indent=1, sort_keys=True))
+    print(json.dumps(result["check_summary"]))
+    for r in result["checks"]:
+        if r["result"] != "PASS":
+            print("FAIL", r["check"], "| expected:", json.dumps(r["expected"])[:200], "| seen:", json.dumps(r["seen"])[:400])
 
 
 if __name__ == "__main__":

@@ -111,3 +111,42 @@ def compare(args, world, steps, final, audit, audit_after_setup, state, registry
             "relay_audit": {"requests": len(rel), "reads": sum(1 for x in rel if x.get("method") == "GET"), "write_attempts": summary.get("write_attempts"),
                             "write_applied": summary.get("write_applied"), "fault_injected": summary.get("fault_injected")},
             "summary": {"args": vars(args), "relay_audit_summary": summary}}
+
+
+EXPECTED_VERDICT = {"vcn": "CONFORMANT", "subnet": "CONFORMANT", "instance": "INCOMPLETE"}  # the instance's best verdict: spot and the network interfaces are named gaps
+
+
+def grade(result, steps, pkg_rows):
+    """PASS/FAIL rows: each layer against the recorded expectation. Nothing here is a verdict of its own."""
+    rows = []
+
+    def chk(name, ok, expected, seen):
+        rows.append({"check": name, "result": "PASS" if ok else "FAIL", "expected": expected, "seen": seen})
+
+    for kind, o in result["objects"].items():
+        chk("BB-01 %s adoption" % kind, o["adopt"][:2] == [200, "ADOPTED"], "200 ADOPTED", o["adopt"])
+        chk("BB-01 %s raw provider response kept by the Relay equals the mock's actual state" % kind, o.get("raw_equals_mock_actual") is True, True, o.get("raw_equals_mock_actual"))
+        chk("BB-01 %s the provider's audit digest of the answer equals the digest of the bytes the Relay kept" % kind, o.get("provider_audit_response_digest_matches_raw") is True, True, o.get("provider_audit_response_digest_matches_raw"))
+        chk("BB-01 %s CIC observed state equals the recorded vector" % kind, o.get("cic_observed_equals_expected") is True, o["expected_observed"], o["cic_observed"])
+        chk("BB-01 %s effective configuration members equal the mock's actual members" % kind, o.get("effective_config_differs_from_actual") == {}, {}, o.get("effective_config_differs_from_actual"))
+        chk("BB-01 %s verdict" % kind, o.get("verdict_object") == EXPECTED_VERDICT[kind], EXPECTED_VERDICT[kind], o.get("verdict_object"))
+        vl = o.get("verifier_line") or ""
+        chk("BB-01 %s existing verifier: evidence VERIFIED and acceptance ACCEPTED" % kind, "evidence: VERIFIED" in vl and "acceptance: ACCEPTED" in vl, "VERIFIED / ACCEPTED", vl[-110:])
+    chk("BB-01 the Relay made no provider write during adoption and observation (provider audit)", result["relay_audit"]["write_attempts"] == 0 and result["relay_audit"]["write_applied"] == 0 and result["relay_audit"]["reads"] > 0, "0 writes, reads > 0", result["relay_audit"])
+    m = result["measurements"]
+    chk("BB-01 measurement: Subnet prohibitPublicIpOnVnic is true at the provider and in the raw answer and in the effective configuration", m["subnet_prohibitPublicIpOnVnic"]["mock_actual"] is True and m["subnet_prohibitPublicIpOnVnic"]["raw_response"] is True and m["subnet_prohibitPublicIpOnVnic"]["cic_effective_config"] is True, "true at all three", m["subnet_prohibitPublicIpOnVnic"])
+    chk("BB-01 measurement: the instance's subnet is derived from the VNIC attachment over a single page", m["instance_subnet_relation"]["equals_subnet_of_mock"] and m["instance_subnet_relation"]["single_page_proof_opc_next_page_absent"] and not m["instance_subnet_relation"]["instance_read_carries_subnetId"], "equals, single page, instance read has no subnetId", m["instance_subnet_relation"])
+    chk("BB-01 measurement: the boot volume (id, size) derives from the attached boot volume attachment", m["boot_volume_derivation"]["equals_mock"], True, m["boot_volume_derivation"]["cic_effective_config_bootVolume"])
+    chk("BB-01 offline package verifier accepts every adoption package", bool(pkg_rows) and all(r["verdict"] == "ACCEPTED" for r in pkg_rows), "all ACCEPTED", [r["verdict"] for r in pkg_rows])
+    return rows
+
+
+def semantic(result):
+    """The part of a run that must be identical in two independent runs (no timestamps, no run-local digests)."""
+    out = {}
+    for k, o in result["objects"].items():
+        out[k] = {"adopt": o["adopt"][:2], "cic_observed": o["cic_observed"], "verdict": o.get("verdict_object"), "raw_equals_actual": o.get("raw_equals_mock_actual"),
+                  "effective_config": o.get("effective_config"), "registry_config": (o.get("registry_projection") or {}).get("config"), "registry_coverage": (o.get("registry_projection") or {}).get("coverage")}
+    out["measurements"] = result["measurements"]
+    out["relay_audit"] = {k: v for k, v in result["relay_audit"].items()}
+    return out

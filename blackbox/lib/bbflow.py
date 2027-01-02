@@ -97,6 +97,22 @@ class Stack:
     def mark(self):
         return len(self.audit())
 
+    def keep_run_material(self):
+        """The Relay's log, its trace, and the public release material (configuration, verifier inputs). Never the PKI, the operator directory or relay.env."""
+        import shutil
+        log = subprocess.run(["docker", "logs", "cic-demo-relay"], capture_output=True, text=True)
+        open(os.path.join(self.out, "relay.log"), "w").write(log.stdout + log.stderr)
+        t = subprocess.run(["docker", "exec", "cic-demo-relay", "tar", "-C", "/run-demo", "-cf", "-", "trace"], capture_output=True)
+        if t.returncode == 0:
+            subprocess.run(["tar", "-x", "-C", os.path.join(self.out, "relay")], input=t.stdout, check=False)
+        dst = os.path.join(self.out, "release")
+        os.makedirs(dst, exist_ok=True)
+        for part in ("config", "verify"):
+            src = os.path.join(self.env.rel, part)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(dst, part), dirs_exist_ok=True)
+        shutil.copy(os.path.join(self.env.rel, "release.json"), dst)
+
     def finish(self, extra=None):
         state = c.copy_relay_state(self.env, os.path.join(self.out, "relay"))
         final = c.export(self.env)
@@ -105,6 +121,7 @@ class Stack:
         with open(os.path.join(self.out, "provider-audit.jsonl"), "w") as f:
             for r in audit:
                 f.write(json.dumps(r, sort_keys=True) + "\n")
+        self.keep_run_material()
         rows, _ = c.packages_verify(self.env, os.path.join(self.out, "packages"))
         doc = {"steps": self.log, "packages_verify": rows, "relay_audit_summary": final["audit_summary"].get("relay"), "operator_audit_summary": final["audit_summary"].get("operator")}
         doc.update(extra or {})
