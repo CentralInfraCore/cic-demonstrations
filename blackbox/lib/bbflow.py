@@ -16,7 +16,7 @@ VERIFY_RE = re.compile(r"verdict: (\[.*?\]) \| evidence: (\w+) \| acceptance: (\
 
 
 class Stack:
-    def __init__(self, work, out, number_style="integer", ids="pinned"):
+    def __init__(self, work, out, number_style="integer", ids="predicted"):
         self.work, self.out = os.path.abspath(work), os.path.abspath(out)
         os.makedirs(self.out, exist_ok=True)
         self.env = b.Env(self.work)
@@ -37,6 +37,10 @@ class Stack:
         self.op = b.Operator(self.env)
         if world:
             self.world = w.create_world(self.op)
+            if self.ids == "predicted":  # the release bound these identifiers before the mock existed: the mock must have handed out the same ones
+                want = json.load(open(os.path.join(self.env.rt, "bb-ids.json")))["ids"]
+                got = {k: self.world[k]["id"] for k in want}
+                assert got == want, ("the provider's identifiers are not the ones the release binds", got, want)
         return self.world
 
     def id(self, kind):

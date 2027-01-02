@@ -21,14 +21,26 @@ def expected_observed(kind, obj):
         d = {"cidr": obj["cidrBlock"], "compartment": obj["compartmentId"], "name": obj["displayName"], "vcn": obj["vcnId"]}
     else:
         d = {"availability_domain": obj["availabilityDomain"], "compartment": obj["compartmentId"], "name": obj["displayName"], "shape": obj["shape"]}
+        if "sourceDetails" in obj:  # the launch profile makes source_details an observed member of the instance contract (API-conformant launch, BB-F3)
+            d["source_details"] = {k: v for k, v in sorted(obj["sourceDetails"].items())}
     d.update(tags)
     return d
+
+
+SOURCE_SIZE_IN_READ = False  # the mock's default: a read of an instance does not repeat the boot volume size (the size stays in the provider's own state)
+
+
+def _read_view(o):
+    """The object as a read shows it: the same rule the mock applies to its answers."""
+    if o and not SOURCE_SIZE_IN_READ and isinstance(o.get("sourceDetails"), dict) and "bootVolumeSizeInGBs" in o["sourceDetails"]:
+        return dict(o, sourceDetails={k: v for k, v in o["sourceDetails"].items() if k != "bootVolumeSizeInGBs"})
+    return o
 
 
 def _by_id(final, kind, oid):
     for o in final["final"]["objects"][kind]:
         if o["id"] == oid:
-            return o
+            return _read_view(o)
     return None
 
 

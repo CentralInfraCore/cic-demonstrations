@@ -13,7 +13,8 @@ AD = "AD-1"
 IMAGE = "ocid1.image.oc1.eu-frankfurt-1.demoimage00000001"
 VCN_BODY = {"compartmentId": COMP, "cidrBlocks": ["10.0.0.0/16", "10.1.0.0/16"], "displayName": "prod-vcn", "dnsLabel": "prod", "freeformTags": {"env": "prod", "team": "net"}}
 SUBNET_BODY = {"compartmentId": COMP, "cidrBlock": "10.0.1.0/24", "displayName": "prod-subnet", "freeformTags": {"env": "prod"}, "prohibitPublicIpOnVnic": True}
-INSTANCE_BODY = {"compartmentId": COMP, "availabilityDomain": AD, "shape": "VM.Standard.E4.Flex", "shapeConfig": {"ocpus": 2.0, "memoryInGBs": 16.0}, "displayName": "prod-instance",
+# the fixed shape of the real launches of the baseline 09 run: no shapeConfig (the Flex shape with a shapeConfig is measured apart, scenario bb01x)
+INSTANCE_BODY = {"compartmentId": COMP, "availabilityDomain": AD, "shape": "VM.Standard.E2.1.Micro", "displayName": "prod-instance",
                  "freeformTags": {"env": "prod"}, "sourceDetails": {"sourceType": "image", "imageId": IMAGE, "bootVolumeSizeInGBs": 50}}
 
 

@@ -60,6 +60,7 @@ class Provider:
         self.tokens = {}  # opc-retry-token -> id
         self.settle_override = {}  # type -> reads, set by the test controller
         self.number_style = "float"  # how whole numbers of the shape configuration are written: "float" (2.0) or "integer" (2)
+        self.source_size_in_read = False  # whether an instance read carries sourceDetails.bootVolumeSizeInGBs (the catalog: the size is derivable only from the boot volume reads)
         self.listed_override = {}  # type -> whether a terminated object stays listed, set by the test controller
         self.pinned_ids = {}  # ocid type -> queue of identifiers the test controller chose for the next creations
 

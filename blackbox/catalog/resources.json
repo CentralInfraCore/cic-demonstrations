@@ -141,8 +141,8 @@
         "basis": {"not_returned_by_read": "measured (module measurement, real run): the instance-to-subnet relation lives only in the VNIC attachment"}
       },
       "needs": {"subnet": "createVnicDetails.subnetId or subnetId"},
-      "shapes": ["VM.Standard.E4.Flex", "VM.Standard.E5.Flex", "VM.Standard.A1.Flex"],
-      "shapes_basis": "assumption: a small allow-list; image existence is not validated beyond the OCID form",
+      "shapes": ["VM.Standard.E2.1.Micro", "VM.Standard.E4.Flex", "VM.Standard.E5.Flex", "VM.Standard.A1.Flex"],
+      "shapes_basis": "assumption: a small allow-list (VM.Standard.E2.1.Micro is the fixed shape of the real launches of the baseline 09 run; a fixed shape carries no shapeConfig in this mock, which real OCI may differ in: not measured); image existence is not validated beyond the OCID form",
       "lifecycle": {
         "create_state": "PROVISIONING",
         "settled_state": "RUNNING",

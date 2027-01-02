@@ -20,8 +20,8 @@ import bbcollect as c  # noqa: E402
 import bbworld as w  # noqa: E402
 import vectors  # noqa: E402
 
-# The demonstration release signs its observation inputs and pins its send-policy bindings for these fixed identifiers; a provider-generated
-# identifier is adopted and observed through the held-object path only (finding BB-F1). "pinned" makes the mock hand these out.
+# Finding BB-F1: the demonstration release binds fixed identifiers. The black-box release binds the identifiers the provider generates instead
+# ("predicted", the default: env/release.sh); "pinned" (the demonstration's fixed identifiers) stays only for the runs of the earlier release.
 PINNED = {"vcn": "ocid1.vcn.oc1.eu-frankfurt-1.demovcn00000001", "subnet": "ocid1.subnet.oc1.eu-frankfurt-1.demosubnet0000001",
           "instance": "ocid1.instance.oc1.eu-frankfurt-1.demoinstance000001"}
 TYPES = {"vcn": "vcn", "subnet": "subnet", "instance": "instance"}
@@ -32,7 +32,7 @@ def main():
     ap.add_argument("work")
     ap.add_argument("out")
     ap.add_argument("--number-style", default="integer")
-    ap.add_argument("--ids", default="pinned", choices=("pinned", "generated"))
+    ap.add_argument("--ids", default="predicted", choices=("predicted", "pinned", "generated"))
     ap.add_argument("--registry", default=None)
     a = ap.parse_args()
     work = os.path.abspath(a.work)
@@ -48,6 +48,9 @@ def main():
             ctl.call("POST", "/ctl/next-id", {"type": t, "id": oid})
     op = b.Operator(env)
     world = w.create_world(op)
+    if a.ids == "predicted":  # the release bound the identifiers the provider generates for this seed; the mock must have handed out the same ones
+        want = json.load(open(os.path.join(env.rt, "bb-ids.json")))["ids"]
+        assert {k: world[k]["id"] for k in want} == want, "the provider's identifiers are not the ones the release binds"
     initial = c.export(env)
     json.dump(initial, open(os.path.join(out, "mock-after-setup.json"), "w"), indent=1, sort_keys=True)
     audit_after_setup = len(c.audit_records(env))

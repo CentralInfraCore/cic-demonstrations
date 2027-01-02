@@ -10,8 +10,12 @@ mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
 REL=bb1
 log "network and throw-away Vault"
 "$HARNESS/env/vault-up.sh" >/dev/null
-log "this run's release (PKI, module install, trust inputs, keys)"
-"$HARNESS/env/release.sh" "$REL" > "$WORK/out/release.log" 2>&1 || { tail -20 "$WORK/out/release.log"; fail "release"; }
+log "the provider's identifiers of the operator's world (same seed, same creation order)"
+mkdir -p "$WORK/out"; RT0=$XDG_RUNTIME_DIR/cic-demo; mkdir -p "$RT0"
+python3 -I -B "$BB/bin/predict_ids.py" "$SEED" "$RT0/bb-ids.json" > "$WORK/out/predict.log" 2>&1 || { cat "$WORK/out/predict.log"; fail "predict ids"; }
+cat "$WORK/out/predict.log" | cut -c1-200
+log "this run's release (PKI, module install, trust inputs, keys; identifiers of the provider; API-conformant launch profile)"
+"$BB/env/release.sh" "$REL" "$RT0/bb-ids.json" > "$WORK/out/release.log" 2>&1 || { tail -20 "$WORK/out/release.log"; fail "release"; }
 tail -1 "$WORK/out/release.log"
 log "provider mock"
 "$BB/env/mock-up.sh" "$REL" "$SEED"

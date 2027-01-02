@@ -27,6 +27,17 @@ class Reply:
         self.status, self.headers, self.body, self.action = status, headers, body, action
 
 
+def _without_source_size(payload):
+    """What an instance read shows of sourceDetails: the catalog says the boot volume size is derivable only from the boot volume reads, so
+    the size stays in the provider's own state and is shown only when the test control says a real read repeats it."""
+    if isinstance(payload, list):
+        return [_without_source_size(x) for x in payload]
+    if isinstance(payload, dict) and isinstance(payload.get("sourceDetails"), dict) and "bootVolumeSizeInGBs" in payload["sourceDetails"]:
+        sd = {k: v for k, v in payload["sourceDetails"].items() if k != "bootVolumeSizeInGBs"}
+        return dict(payload, sourceDetails=sd)
+    return payload
+
+
 def _digest(b):
     return None if not b else "sha256:" + hashlib.sha256(b).hexdigest()
 
@@ -94,6 +105,8 @@ class Mock:
                 finally:
                     self.provider.page_size = saved
                 status, payload, hdr, change = res.status, res.body, dict(res.headers), res.change
+                if not self.provider.source_size_in_read:
+                    payload = _without_source_size(payload)
                 op = op or res.operation
                 for m in modifiers:
                     if m["type"] == "drop_fields":
@@ -188,6 +201,12 @@ class Mock:
             self.provider.number_style = body["style"]
             self.audit.record(event="number-style", style=body["style"], source="control")
             return 200, {"style": body["style"]}
+        if path == "/ctl/source-size-in-read" and method == "POST":
+            # whether a real instance read repeats the boot volume size in sourceDetails is a provider fact this mock does not know (measured: the
+            # real launches of the baseline 09 run were observed by the Relay, which refuses any number in a projected member; unmeasured which)
+            self.provider.source_size_in_read = bool(body.get("enabled"))
+            self.audit.record(event="source-size-in-read", enabled=bool(body.get("enabled")), source="control")
+            return 200, {"enabled": self.provider.source_size_in_read}
         if path == "/ctl/next-id" and method == "POST":
             # a test control, not a provider behaviour: the next creation of this type gets this identifier (for a configuration that pins
             # fixed identifiers); the audit records it so that the run shows which identifiers were chosen

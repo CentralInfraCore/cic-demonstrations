@@ -29,7 +29,7 @@ def bound_id(res):
 
 def main():
     work, out = sys.argv[1:3]
-    s = f.Stack(work, out, ids="pinned")
+    s = f.Stack(work, out)
     chk = f.Checks()
     s.start()  # the operator makes the three objects; the demonstration release pins these identifiers (finding BB-F1)
     ids, ads = {k: s.id(k) for k in ("vcn", "subnet", "instance")}, {}

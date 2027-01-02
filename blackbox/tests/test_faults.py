@@ -44,6 +44,20 @@ class FaultTest(unittest.TestCase):
             self.assertRegex(raw, expect)
         self.assertEqual(self.w.mock.control("POST", "/ctl/number-style", {"style": "x"})[0], 400)
 
+    def test_instance_read_carries_the_boot_volume_size_only_when_the_test_says_so(self):
+        self.w.settled()
+        st, v, _ = self.w.vcn()
+        st, s, _ = self.w.subnet(v["id"])
+        self.w.settled()
+        st, i, _ = self.w.instance(s["id"])
+        self.assertEqual(st, 200)
+        self.w.settled()
+        st, got, _ = self.w.op.call("GET", "/instances/" + i["id"])
+        self.assertEqual(got["sourceDetails"], {"sourceType": "image", "imageId": got["sourceDetails"]["imageId"]})
+        self.assertEqual(self.w.mock.control("POST", "/ctl/source-size-in-read", {"enabled": True})[0], 200)
+        st, got, _ = self.w.op.call("GET", "/instances/" + i["id"])
+        self.assertEqual(got["sourceDetails"]["bootVolumeSizeInGBs"], 50)
+
     def test_terminated_listing_is_a_provider_fact_the_test_can_flip(self):
         for listed in (False, True):
             self.w.mock.control("POST", "/ctl/terminated-listed", {"type": "vcn", "listed": listed})
