@@ -16,12 +16,12 @@ VERIFY_RE = re.compile(r"verdict: (\[.*?\]) \| evidence: (\w+) \| acceptance: (\
 
 
 class Stack:
-    def __init__(self, work, out, number_style="integer", ids="predicted"):
+    def __init__(self, work, out, number_style="integer", ids="predicted", instance=None):
         self.work, self.out = os.path.abspath(work), os.path.abspath(out)
         os.makedirs(self.out, exist_ok=True)
         self.env = b.Env(self.work)
         self.ctl = b.Ctl(self.env)
-        self.number_style, self.ids = number_style, ids
+        self.number_style, self.ids, self.world_instance = number_style, ids, instance
         self.known = os.path.join(self.out, "known-chains")
         self.n = 0
         self.world = None
@@ -36,7 +36,7 @@ class Stack:
                 self.ctl.call("POST", "/ctl/next-id", {"type": t, "id": oid})
         self.op = b.Operator(self.env)
         if world:
-            self.world = w.create_world(self.op)
+            self.world = w.create_world(self.op, instance=self.world_instance)
             if self.ids == "predicted":  # the release bound these identifiers before the mock existed: the mock must have handed out the same ones
                 want = json.load(open(os.path.join(self.env.rt, "bb-ids.json")))["ids"]
                 got = {k: self.world[k]["id"] for k in want}

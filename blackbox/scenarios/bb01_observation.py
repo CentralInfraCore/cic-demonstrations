@@ -92,6 +92,7 @@ def main():
         for r in audit:
             f.write(json.dumps(r, sort_keys=True) + "\n")
     rows, vtxt = c.packages_verify(env, os.path.join(out, "packages"))
+    vectors.RELEASE_CONFIG = os.path.join(env.rel, "config")
     result = vectors.compare(a, world, steps, final, audit, audit_after_setup, state, registry, rows)
     result["packages_verify"] = rows
     result["checks"] = vectors.grade(result, steps, rows)

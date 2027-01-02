@@ -373,7 +373,7 @@ class Provider:
              "metadata": copy.deepcopy(body.get("metadata", {})),
              "sourceDetails": {"sourceType": "image", "imageId": image, "bootVolumeSizeInGBs": size}}
         if body["shape"].endswith(".Flex"):
-            o["shapeConfig"] = {k: self._number(v) for k, v in (body.get("shapeConfig") or {"ocpus": 1.0, "memoryInGBs": 16.0}).items()}
+            o["shapeConfig"] = {k: float(v) for k, v in (body.get("shapeConfig") or {"ocpus": 1.0, "memoryInGBs": 16.0}).items()}  # stored as numbers; the wire form is chosen when an answer is written (number_style)
         self._stamp("instance", o, body, r)
         self.objs["instance"][iid] = o
         self._new_meta("instance", iid, "create")

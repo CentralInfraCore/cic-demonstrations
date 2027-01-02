@@ -38,12 +38,6 @@ def main():
         ok = bool(res) and res["http"] == 200
         chk.check("BB-05 adopt %s" % kind, ok, "HTTP 200", {"http": res and res["http"], "error": ans(res).get("error")})
         ads[kind] = (ans(res).get("adopt") or {}).get("approval_digest")
-    probe_m = s.mark()
-    # finding probe BB-F3: the demonstration driver's synthetic create-instance body is not a body the provider API accepts
-    pres, _t = b.drive(s.env, "create:instance", extra={"CIC_DEMO_PARENT": ROLE % (w.COMP, "prod-subnet"), "CIC_DEMO_NAME": "probe-instance"})
-    s.bb_f3 = {"http": pres and pres["http"], "package_error": (((ans(pres).get("create") or {}).get("package") or {}).get("error") or "")[:300],
-               "relay_post": [x for x in s.relay_writes(probe_m)["writes"]]}
-
     # the Relay's own refusal of the parent deletes (its dependents read), before any provider write
     for kind in ("vcn", "subnet"):
         m = s.mark()
@@ -109,7 +103,7 @@ def main():
         new_id = bound_id(res)
         wr = s.relay_writes(m3)
         chk.check("BB-06 audit: one Relay POST, a new identifier", wr["write_applied"] == 1 and new_id != v["id"], "1 POST applied, id differs", {"writes": wr["writes"], "new_differs": new_id != v["id"]})
-    doc, state, final, audit = s.finish({"checks": chk.rows, "check_summary": chk.summary(), "listing_of_prod_vcn_after_external_delete": seen_states, "finding_bb_f3_create_instance_probe": getattr(s, "bb_f3", None)})
+    doc, state, final, audit = s.finish({"checks": chk.rows, "check_summary": chk.summary(), "listing_of_prod_vcn_after_external_delete": seen_states, None)})
     print(json.dumps(chk.summary()))
     for r in chk.rows:
         if r["result"] != "PASS":

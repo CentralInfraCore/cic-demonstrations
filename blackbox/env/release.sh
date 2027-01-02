@@ -18,7 +18,7 @@ for t in "$RELAY_TREE:$RELAY_COMMIT" "$ORACLE_TREE:$ORACLE_MODULE_COMMIT"; do
   [ -z "$(git -C "$d" status --porcelain)" ] || { echo "REFUSED: $d has local changes" >&2; exit 2; }
 done
 mkdir -p "$RT/bin" "$RT/rel" "$RT/tpl" "$RT/vec" "$RT/bbin"
-PARAMS=$BB/profiles/instance-launch-bb.json
+PARAMS=$BB/profiles/${BB_PROFILE:-instance-launch-bb.json}   # the launch profile of this release (the numeric scenario builds one with a Flex shape)
 GO=(docker run --rm -i --network none --log-driver none -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOFLAGS=-buildvcs=false -e GOTOOLCHAIN=local -e CGO_ENABLED=0 -e GOPROXY=off -e GOCACHE=/gc
   -v "${CIC_V0_CACHE:-$HOME/.cache/cic-v0}/gomod:/go/pkg/mod:ro" -v "${CIC_V0_CACHE:-$HOME/.cache/cic-v0}/gocache:/gc" -v "$RELAY_TREE:/src:ro" -w /src)
 if [ ! -x "$RT/bin/relay" ]; then

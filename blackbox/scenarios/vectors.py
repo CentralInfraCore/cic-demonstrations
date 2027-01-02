@@ -27,6 +27,7 @@ def expected_observed(kind, obj):
     return d
 
 
+RELEASE_CONFIG = None  # the release directory's config/ of this run, set by the scenario
 SOURCE_SIZE_IN_READ = False  # the mock's default: a read of an instance does not repeat the boot volume size (the size stays in the provider's own state)
 
 
@@ -94,6 +95,21 @@ def compare(args, world, steps, final, audit, audit_after_setup, state, registry
         "cic_effective_config": sec.get("prohibitPublicIpOnVnic", "absent"),
         "registry_projection_public_access": (rows["subnet"]["registry_projection"] or {}).get("config", {}).get("public_access", "absent"),
         "registry_coverage": (rows["subnet"]["registry_projection"] or {}).get("coverage", {}).get("/public_access")}
+    # the layer analysis: where the property is present, in the order the information travels; the first layer without it is where it is lost
+    mc_members = None
+    if RELEASE_CONFIG and os.path.exists(os.path.join(RELEASE_CONFIG, "subnet-contract.json")):
+        mc_members = [m["body_member"] for m in json.load(open(os.path.join(RELEASE_CONFIG, "subnet-contract.json")))["members"]]
+    m0 = meas["subnet_prohibitPublicIpOnVnic"]
+    layers = [
+        ("1 provider state and answer (OCI API, SDK Subnet.ProhibitPublicIpOnVnic)", m0["mock_actual"] is not None, "provider"),
+        ("2 raw bytes the Relay kept of the provider's answer", m0["raw_response"] is not None, "Relay (evidence)"),
+        ("3 effective configuration of the Oracle module (module/correspondence/subnet.json projection)", m0["cic_effective_config"] != "absent", "Oracle module"),
+        ("4 member contract of the subnet kind in the release (the Relay's host observation projects only its members)", None if mc_members is None else "prohibitPublicIpOnVnic" in mc_members, "release member contract (Relay demonstration kind contract)"),
+        ("5 CIC observed state (host projection)", "public_access" in (rows["subnet"].get("cic_observed") or {}) or "prohibitPublicIpOnVnic" in (rows["subnet"].get("cic_observed") or {}), "Relay host observation"),
+        ("6 general schema view (registry correspondence applied to the provider state: public_access = not prohibitPublicIpOnVnic)", m0["registry_projection_public_access"] != "absent", "registry correspondence (applied by this harness on provider state)")]
+    lost = next((l[0] for l in layers if l[1] is False), None)
+    meas["subnet_prohibitPublicIpOnVnic_layers"] = {"layers": [{"layer": l[0], "present": l[1], "component": l[2]} for l in layers], "first_layer_without_it": lost,
+                                                     "member_contract_members": mc_members}
     ins = _by_id(final, "instance", world["instance"]["id"])
     iec = rows["instance"].get("effective_config") or {}
     vnics = [v for v in objs["vnicAttachment"] if v["instanceId"] == world["instance"]["id"]]
@@ -143,10 +159,12 @@ def grade(result, steps, pkg_rows):
         chk("BB-01 %s effective configuration members equal the mock's actual members" % kind, o.get("effective_config_differs_from_actual") == {}, {}, o.get("effective_config_differs_from_actual"))
         chk("BB-01 %s verdict" % kind, o.get("verdict_object") == EXPECTED_VERDICT[kind], EXPECTED_VERDICT[kind], o.get("verdict_object"))
         vl = o.get("verifier_line") or ""
-        chk("BB-01 %s existing verifier: evidence VERIFIED and acceptance ACCEPTED" % kind, "evidence: VERIFIED" in vl and "acceptance: ACCEPTED" in vl, "VERIFIED / ACCEPTED", vl[-110:])
+        chk("BB-01 %s existing verifier: evidence VERIFIED, acceptance ACCEPTED and full acceptance ACCEPTED" % kind, "evidence: VERIFIED" in vl and "| acceptance: ACCEPTED" in vl and "full_acceptance: ACCEPTED" in vl, "VERIFIED / ACCEPTED / ACCEPTED", vl[-110:])
     chk("BB-01 the Relay made no provider write during adoption and observation (provider audit)", result["relay_audit"]["write_attempts"] == 0 and result["relay_audit"]["write_applied"] == 0 and result["relay_audit"]["reads"] > 0, "0 writes, reads > 0", result["relay_audit"])
     m = result["measurements"]
     chk("BB-01 measurement: Subnet prohibitPublicIpOnVnic is true at the provider and in the raw answer and in the effective configuration", m["subnet_prohibitPublicIpOnVnic"]["mock_actual"] is True and m["subnet_prohibitPublicIpOnVnic"]["raw_response"] is True and m["subnet_prohibitPublicIpOnVnic"]["cic_effective_config"] is True, "true at all three", m["subnet_prohibitPublicIpOnVnic"])
+    lay = m["subnet_prohibitPublicIpOnVnic_layers"]
+    chk("BB-01 measurement: the layer where Subnet prohibitPublicIpOnVnic is lost is determined (every layer judged)", all(x["present"] in (True, False) for x in lay["layers"]) and lay["first_layer_without_it"] is not None, "every layer judged, one first layer without it", lay)
     chk("BB-01 measurement: the instance's subnet is derived from the VNIC attachment over a single page", m["instance_subnet_relation"]["equals_subnet_of_mock"] and m["instance_subnet_relation"]["single_page_proof_opc_next_page_absent"] and not m["instance_subnet_relation"]["instance_read_carries_subnetId"], "equals, single page, instance read has no subnetId", m["instance_subnet_relation"])
     chk("BB-01 measurement: the boot volume (id, size) derives from the attached boot volume attachment", m["boot_volume_derivation"]["equals_mock"], True, m["boot_volume_derivation"]["cic_effective_config_bootVolume"])
     chk("BB-01 offline package verifier accepts every adoption package", bool(pkg_rows) and all(r["verdict"] == "ACCEPTED" for r in pkg_rows), "all ACCEPTED", [r["verdict"] for r in pkg_rows])

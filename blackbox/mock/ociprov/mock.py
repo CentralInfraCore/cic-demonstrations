@@ -38,6 +38,24 @@ def _without_source_size(payload):
     return payload
 
 
+def _number_form(payload, style):
+    """The wire form of the shape configuration's whole numbers: 2.0 (float) or 2 (integer). Chosen when the answer is written, so that one run can
+    read the same object in both forms."""
+    if isinstance(payload, list):
+        return [_number_form(x, style) for x in payload]
+    if isinstance(payload, dict) and isinstance(payload.get("shapeConfig"), dict):
+        sc = {k: (int(v) if style == "integer" and isinstance(v, (int, float)) and float(v).is_integer() else (float(v) if style == "float" and isinstance(v, (int, float)) else v)) for k, v in payload["shapeConfig"].items()}
+        return dict(payload, shapeConfig=sc)
+    return payload
+
+
+def _error_of(status, payload):
+    """The provider's own error code and message of a refused call, so that the audit says why (not the whole body)."""
+    if status < 400 or not isinstance(payload, dict):
+        return None
+    return {"code": payload.get("code"), "message": str(payload.get("message", ""))[:200]}
+
+
 def _digest(b):
     return None if not b else "sha256:" + hashlib.sha256(b).hexdigest()
 
@@ -107,6 +125,7 @@ class Mock:
                 status, payload, hdr, change = res.status, res.body, dict(res.headers), res.change
                 if not self.provider.source_size_in_read:
                     payload = _without_source_size(payload)
+                payload = _number_form(payload, self.provider.number_style)
                 op = op or res.operation
                 for m in modifiers:
                     if m["type"] == "drop_fields":
@@ -123,7 +142,8 @@ class Mock:
         self.audit.record(principal=a.principal, claimed_key_id=a.key_id, auth=a.reason, method=method, path=target, resource_type=rtype, operation=op,
                           request_digest=_digest(body), response_digest=None if (action or "").split(":")[0] in ("drop", "delay") else _digest(raw), status=status, write_attempt=method in WRITE_METHODS,
                           write_applied=applied, state_change=change, fault=fault_ids or None, opc_request_id=rid,
-                          ts_logical=self.provider.now(), source="api", action=action, next_page=hdr.get("opc-next-page"))
+                          ts_logical=self.provider.now(), source="api", action=action, next_page=hdr.get("opc-next-page"),
+                          error=_error_of(status, payload))
         return Reply(status, hdr, raw, action)
 
     @staticmethod

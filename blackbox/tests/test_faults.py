@@ -44,6 +44,25 @@ class FaultTest(unittest.TestCase):
             self.assertRegex(raw, expect)
         self.assertEqual(self.w.mock.control("POST", "/ctl/number-style", {"style": "x"})[0], 400)
 
+    def test_number_style_is_applied_when_an_answer_is_written_so_one_object_reads_in_both_forms(self):
+        self.w.settled()
+        st, v, _ = self.w.vcn()
+        st, s, _ = self.w.subnet(v["id"])
+        self.w.settled()
+        st, i, _ = self.w.instance(s["id"], shape="VM.Standard.E4.Flex", shapeConfig={"ocpus": 2, "memoryInGBs": 16})
+        self.assertEqual(st, 200)
+        self.w.settled()
+        raw = {}
+        for style in ("integer", "float", "integer"):
+            self.assertEqual(self.w.mock.control("POST", "/ctl/number-style", {"style": style})[0], 200)
+            r = self.w.mock.api  # the answer as bytes, through the same path the HTTP listener serves
+            import ocisign
+            target = "/20160918/instances/" + i["id"]
+            h = ocisign.sign(self.w.keys["operator"][0], "ten/operator/fp", "GET", target, "iaas.eu-frankfurt-1.oraclecloud.com", b"")
+            raw[style] = r("GET", target, h, b"").body.decode()
+        self.assertRegex(raw["integer"], r'"ocpus": ?2[,}]')
+        self.assertRegex(raw["float"], r'"ocpus": ?2\.0[,}]')
+
     def test_instance_read_carries_the_boot_volume_size_only_when_the_test_says_so(self):
         self.w.settled()
         st, v, _ = self.w.vcn()

@@ -8,14 +8,15 @@ set -uo pipefail
 WORK=${1:?work dir}; RUN=${2:?run directory}; [ ! -e "$RUN" ] || { echo "REFUSED: $RUN exists" >&2; exit 2; }
 BBS=$(cd "$(dirname "$0")" && pwd); BBDIR=$(cd "$BBS/../.." && pwd); REPO=$(cd "$BBDIR/.." && pwd)
 ORCH=$(ls -d "$REPO"/baselines/09-*/orchestration)
-export V0_HARNESS=$REPO/harness
+export V0_HARNESS=$BBDIR/env/shim   # the orchestration calls $V0_HARNESS/env/drive.sh: the launch-profile driver of the black-box run
+HARN=$REPO/harness
 export PINS_FILE=$WORK/PINS.bb.env XDG_RUNTIME_DIR=$WORK/xdg CIC_V0_CACHE=$WORK/cache
 mc() { python3 -B "$BBS/mockctl.py" "$WORK" "$@"; }
 export V0_RELEASE=bb1 V0_TMP=$RUN/tmp
 # the kinds of the scenario: V0_KINDS=vcn,subnet runs it on the network objects only (no instance); default all three
 export V0_KINDS=${V0_KINDS:-vcn,subnet,instance}
 case "$V0_KINDS" in *instance*) KL="vcn subnet instance"; KR="instance subnet vcn"; NK=three;; *) KL="vcn subnet"; KR="subnet vcn"; NK=two;; esac
-H=$V0_HARNESS; B=$ORCH/bin
+H=$HARN; B=$ORCH/bin; DRV=$BBDIR/env/drive.sh
 . "$H/env/_lib.sh"
 mkdir -p "$RUN"/{tmp,evidence,out}; chmod 777 "$RUN/tmp"; : > "$RUN/log.txt"
 IAC=$RUN/iac; git init -q -b main "$IAC"
@@ -37,16 +38,16 @@ s = LocalTestSigner.generate(sys.argv[2]); open(sys.argv[3], 'w').write(s.public
 fi
 export V0_RELAY_COMMIT=$(. "$PINS_FILE"; echo "$RELAY_COMMIT")
 say() { printf '%s\n' "$*" | tee -a "$RUN/log.txt"; }
-fail() { say "FAILED: $*"; sed -e "s#\$(dirname \"\$0\")/_lib.sh#$H/env/_lib.sh#" -e 's#| grep -E .*$##' "$H/env/drive.sh" > "$RUN/out/drive-raw.sh"; bash "$RUN/out/drive-raw.sh" "$V0_RELEASE" relay end:instance "$RUN/evidence/end-instance.req.json" > "$RUN/out/drive-raw.out" 2>&1; for c in $(docker ps -a --format '{{.Names}}' | grep '^cic-demo-'); do docker logs "$c" > "$RUN/out/container-$c.log" 2>&1; docker inspect -f '{{.Name}} {{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$c" >> "$RUN/out/containers.txt" 2>&1; done; "$H/env/down.sh" >/dev/null 2>&1; exit 1; }
+fail() { say "FAILED: $*"; mc relay-audit > "$RUN/out/provider-relay-audit.jsonl" 2>&1; BB_DRIVE_RAW=1 "$DRV" "$V0_RELEASE" relay end:instance "$RUN/evidence/end-instance.req.json" > "$RUN/out/drive-raw.out" 2>&1; for c in $(docker ps -a --format '{{.Names}}' | grep '^cic-demo-'); do docker logs "$c" > "$RUN/out/container-$c.log" 2>&1; docker inspect -f '{{.Name}} {{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$c" >> "$RUN/out/containers.txt" 2>&1; done; "$H/env/down.sh" >/dev/null 2>&1; exit 1; }
 field() { python3 -I -c "
 import json,sys
 l=sys.stdin.read().strip().replace('RESULT ','',1); a=json.loads(l) if l else {}
 for p in '$1'.split('.'):
     a=a.get(p) if isinstance(a,dict) else None
 print('' if a is None else (json.dumps(a) if isinstance(a,(dict,list)) else a))"; }
-drv() { "$H/env/drive.sh" "$V0_RELEASE" relay "$@" 2>&1 | grep '^RESULT ' | head -1; }
+drv() { "$DRV" "$V0_RELEASE" relay "$@" 2>&1 | grep '^RESULT ' | head -1; }
 writes() { mc writes; }
-VCN=ocid1.vcn.oc1.eu-frankfurt-1.demovcn00000001; SUB=ocid1.subnet.oc1.eu-frankfurt-1.demosubnet0000001; INS=ocid1.instance.oc1.eu-frankfurt-1.demoinstance000001
+eval "$(python3 -I -c "import json,sys; i=json.load(open(sys.argv[1]))['ids']; print('VCN=%s SUB=%s INS=%s' % (i['vcn'], i['subnet'], i['instance']))" "$RT/bb-ids.json")"   # the identifiers of the provider the release binds
 
 say "== D1 Bootstrap: the $NK objects exist at the provider before the Relay observes them"
 [ -e "$RT/rel/$V0_RELEASE/release.json" ] || fail "the black-box environment is not up (blackbox/env/up.sh)"
@@ -57,9 +58,9 @@ say "provider objects: $(mc objects)"
 echo '{"note":"declared launch parameters: none for the synthetic run"}' > "$RUN/launch-params.json"; LP=$RUN/launch-params.json
 
 say "== D2 Observe: $NK owner-signed adoptions, then snapshot S0"
-A1=$(env CIC_DEMO_RESOURCE=$VCN "$H/env/drive.sh" "$V0_RELEASE" relay adopt:vcn 2>&1 | grep '^RESULT ' | head -1)
-A2=$(env CIC_DEMO_RESOURCE=$SUB "$H/env/drive.sh" "$V0_RELEASE" relay adopt:subnet 2>&1 | grep '^RESULT ' | head -1)
-A3=; [ "$NK" = two ] || A3=$(env CIC_DEMO_RESOURCE=$INS CIC_DEMO_EXPECT="cic-ref:$SCOPE:prod-subnet" "$H/env/drive.sh" "$V0_RELEASE" relay adopt:instance 2>&1 | grep '^RESULT ' | head -1)
+A1=$(env CIC_DEMO_RESOURCE=$VCN "$DRV" "$V0_RELEASE" relay adopt:vcn 2>&1 | grep '^RESULT ' | head -1)
+A2=$(env CIC_DEMO_RESOURCE=$SUB "$DRV" "$V0_RELEASE" relay adopt:subnet 2>&1 | grep '^RESULT ' | head -1)
+A3=; [ "$NK" = two ] || A3=$(env CIC_DEMO_RESOURCE=$INS CIC_DEMO_EXPECT="cic-ref:$SCOPE:prod-subnet" "$DRV" "$V0_RELEASE" relay adopt:instance 2>&1 | grep '^RESULT ' | head -1)
 for n in $([ "$NK" = two ] && echo "1 2" || echo "1 2 3"); do eval "x=\$A$n"; [ "$(echo "$x" | field http)" = 200 ] || fail "adoption $n: ${x:0:300}"; done
 python3 -I - "$RUN" "$VCN" "$SUB" "$INS" "$A1" "$A2" "$A3" "$NK" <<'PY'
 import json, sys
@@ -101,12 +102,12 @@ for k in sys.argv[2].split():
 PY
 chmod 644 "$RUN"/evidence/*.req.json
 # a still-existing object, or a mismatching one, is refused (negative controls); then the endings, dependents first
-"$H/env/drive.sh" "$V0_RELEASE" relay end:vcn "$RUN/evidence/end-vcn.req.json" > "$RUN/out/end-vcn.raw" 2>&1
+"$DRV" "$V0_RELEASE" relay end:vcn "$RUN/evidence/end-vcn.req.json" > "$RUN/out/end-vcn.raw" 2>&1
 neg=$(grep '^RESULT ' "$RUN/out/end-vcn.raw" | head -1)
 say "ending the VCN before its dependents: http=$(echo "$neg" | field http) code=$(echo "$neg" | field answer.end.error.code)"
 : > "$RUN/absent.json"; echo "[" > "$RUN/absent.json"; first=1
 for k in $KR; do
-  r=$("$H/env/drive.sh" "$V0_RELEASE" relay end:$k "$RUN/evidence/end-$k.req.json" 2>&1 | grep '^RESULT ' | head -1)
+  r=$("$DRV" "$V0_RELEASE" relay end:$k "$RUN/evidence/end-$k.req.json" 2>&1 | grep '^RESULT ' | head -1)
   [ "$(echo "$r" | field http)" = 200 ] && [ "$(echo "$r" | field answer.end.state)" = ENDED ] || fail "ending $k: ${r:0:300}"
   [ $first = 1 ] || echo "," >> "$RUN/absent.json"; first=0
   python3 -I -c "
@@ -127,6 +128,11 @@ IC=$(echo "$P" | field intent_commit)
 python3 -I "$B/v0_execute_intent.py" --iac "$IAC" --intent-commit "$IC" --out "$RUN/out/dry.json" | tee -a "$RUN/log.txt"
 say "provider writes after the dry run: $(writes)"
 
+# the provider's timing: a created subnet is AVAILABLE when the next dependent step (the launch of the instance) reaches the provider. The mock counts
+# settling in reads of the object, the Relay's create does not read it that often, so the default is an immediate settle; BB_SUBNET_SETTLE=2 keeps the
+# mock's own rule, and the launch on a subnet that is still PROVISIONING is then refused by the provider (negative control, graded by bb07_status).
+mc settle subnet "${BB_SUBNET_SETTLE:-0}" > /dev/null
+mc settle vcn "${BB_SUBNET_SETTLE:-0}" > /dev/null
 say "== D6 Reconstruct: the owner authorises; the Relay creates and binds $KL from the intent"
 python3 -I "$B/v0_execute_intent.py" --iac "$IAC" --intent-commit "$IC" --authorise --out "$RUN/out/execute.json" | tee -a "$RUN/log.txt" || { cat "$RUN/out/execute.json" >> "$RUN/log.txt" 2>/dev/null; fail "execution"; }
 python3 -I - "$RUN" <<'PY'

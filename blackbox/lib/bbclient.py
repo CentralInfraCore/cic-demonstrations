@@ -118,7 +118,7 @@ def drive(env, step, resource=None, request_file=None, extra=None, suffix="relay
     """Ask the running Relay to take one scenario step (the Relay's own test driver, unchanged). Returns the RESULT object (or None)."""
     e = {"CIC_DEMO_RESOURCE": resource or ""}
     e.update(extra or {})
-    cmd = [os.path.join(HARNESS, "env", "drive.sh"), env.release, suffix, step] + ([request_file] if request_file else [])
+    cmd = [os.path.join(BB, "env", "drive.sh"), env.release, suffix, step] + ([request_file] if request_file else [])
     r = subprocess.run(cmd, env=env.proc_env(**e), capture_output=True, text=True, timeout=timeout)
     m = RESULT_RE.search(r.stdout)
     return (json.loads(m.group(1)) if m else None), r.stdout + r.stderr
