@@ -110,7 +110,7 @@ class Mock:
         self.audit.record(principal=a.principal, claimed_key_id=a.key_id, auth=a.reason, method=method, path=target, resource_type=rtype, operation=op,
                           request_digest=_digest(body), response_digest=None if (action or "").split(":")[0] in ("drop", "delay") else _digest(raw), status=status, write_attempt=method in WRITE_METHODS,
                           write_applied=applied, state_change=change, fault=fault_ids or None, opc_request_id=rid,
-                          ts_logical=self.provider.now(), source="api", action=action)
+                          ts_logical=self.provider.now(), source="api", action=action, next_page=hdr.get("opc-next-page"))
         return Reply(status, hdr, raw, action)
 
     @staticmethod
@@ -176,6 +176,22 @@ class Mock:
             self.provider.settle_override[body["type"]] = int(body["reads"])
             self.audit.record(event="settle", type=body["type"], reads=int(body["reads"]), source="control")
             return 200, {"settle_override": self.provider.settle_override}
+        if path == "/ctl/number-style" and method == "POST":
+            # the wire form of whole numbers in the shape configuration is a provider fact this mock does not know; the test chooses it
+            if body.get("style") not in ("float", "integer"):
+                return 400, {"error": "style is float or integer"}
+            self.provider.number_style = body["style"]
+            self.audit.record(event="number-style", style=body["style"], source="control")
+            return 200, {"style": body["style"]}
+        if path == "/ctl/next-id" and method == "POST":
+            # a test control, not a provider behaviour: the next creation of this type gets this identifier (for a configuration that pins
+            # fixed identifiers); the audit records it so that the run shows which identifiers were chosen
+            ocid_type, oid = str(body["type"]), str(body["id"])
+            if not oid.startswith("ocid1.%s." % ocid_type) or self.provider.find(oid)[0] is not None:
+                return 400, {"error": "the identifier has the wrong form or exists"}
+            self.provider.pinned_ids.setdefault(ocid_type, []).append(oid)
+            self.audit.record(event="next-id", type=ocid_type, id=oid, source="control")
+            return 200, {"queued": self.provider.pinned_ids[ocid_type]}
         if path == "/ctl/page-size" and method == "POST":
             self.provider.page_size = int(body["n"])
             return 200, {"page_size": self.provider.page_size}

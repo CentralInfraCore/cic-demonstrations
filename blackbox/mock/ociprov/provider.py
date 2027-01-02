@@ -59,6 +59,8 @@ class Provider:
         self.meta = {}  # id -> bookkeeping the provider keeps (never shown)
         self.tokens = {}  # opc-retry-token -> id
         self.settle_override = {}  # type -> reads, set by the test controller
+        self.number_style = "float"  # how whole numbers of the shape configuration are written: "float" (2.0) or "integer" (2)
+        self.pinned_ids = {}  # ocid type -> queue of identifiers the test controller chose for the next creations
 
     def tick(self):
         self.clock += 1
@@ -66,8 +68,16 @@ class Provider:
     def now(self):
         return (self.start + datetime.timedelta(seconds=self.clock)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
+    def _number(self, v):
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer():
+            return float(v) if self.number_style == "float" else int(v)
+        return v
+
     def new_id(self, ocid_type):
         self.counter += 1
+        queue = self.pinned_ids.get(ocid_type)
+        if queue:
+            return queue.pop(0)
         h = hashlib.sha256(("%s|%s|%d" % (self.seed, ocid_type, self.counter)).encode()).hexdigest()[:60]
         return "ocid1.%s.oc1.%s.%s" % (ocid_type, self.cat.region, h)
 
@@ -361,7 +371,7 @@ class Provider:
              "metadata": copy.deepcopy(body.get("metadata", {})),
              "sourceDetails": {"sourceType": "image", "imageId": image, "bootVolumeSizeInGBs": size}}
         if body["shape"].endswith(".Flex"):
-            o["shapeConfig"] = copy.deepcopy(body.get("shapeConfig") or {"ocpus": 1.0, "memoryInGBs": 16.0})
+            o["shapeConfig"] = {k: self._number(v) for k, v in (body.get("shapeConfig") or {"ocpus": 1.0, "memoryInGBs": 16.0}).items()}
         self._stamp("instance", o, body, r)
         self.objs["instance"][iid] = o
         self._new_meta("instance", iid, "create")

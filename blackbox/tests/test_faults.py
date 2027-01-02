@@ -21,6 +21,29 @@ class FaultTest(unittest.TestCase):
     def audit(self):
         return [json.loads(x) for x in self.w.mock.audit.lines()]
 
+    def test_next_id_control_pins_only_the_named_creation_and_is_audited(self):
+        oid = "ocid1.vcn.oc1.eu-frankfurt-1.demovcn00000001"
+        st, _ = self.w.mock.control("POST", "/ctl/next-id", {"type": "vcn", "id": oid})
+        self.assertEqual(st, 200)
+        st, body, _ = self.w.vcn()
+        self.assertEqual((st, body["id"]), (200, oid))
+        st, body, _ = self.w.vcn(displayName="second")
+        self.assertNotEqual(body["id"], oid)
+        self.assertIn("next-id", [r.get("event") for r in self.audit()])
+        # the wrong form and an existing identifier are refused
+        self.assertEqual(self.w.mock.control("POST", "/ctl/next-id", {"type": "vcn", "id": "ocid1.subnet.oc1.x.y"})[0], 400)
+        self.assertEqual(self.w.mock.control("POST", "/ctl/next-id", {"type": "vcn", "id": oid})[0], 400)
+
+    def test_number_style_control_sets_the_wire_form_of_whole_shape_numbers(self):
+        import re
+        for style, expect in (("integer", r'"ocpus": 2[,}]'), ("float", r'"ocpus": 2\.0[,}]')):
+            self.assertEqual(self.w.mock.control("POST", "/ctl/number-style", {"style": style})[0], 200)
+            st, body, _ = self.w.op.call("POST", "/vcns", {"compartmentId": COMP, "cidrBlocks": ["10.%d.0.0/16" % len(style)], "displayName": style})
+            self.assertEqual(st, 200)
+            raw = json.dumps({"ocpus": self.w.mock.provider._number(2.0)})
+            self.assertRegex(raw, expect)
+        self.assertEqual(self.w.mock.control("POST", "/ctl/number-style", {"style": "x"})[0], 400)
+
     def test_status_faults_before_the_request_change_nothing(self):
         for status, code in ((403, "NotAuthorized"), (404, "NotAuthorizedOrNotFound"), (409, "Conflict"), (412, "NoEtagMatch"), (429, "TooManyRequests"), (500, "InternalError")):
             self.faults({"id": "f%d" % status, "match": {"operation": "core.CreateVcn"}, "action": {"type": "status", "status": status, "code": code}})
