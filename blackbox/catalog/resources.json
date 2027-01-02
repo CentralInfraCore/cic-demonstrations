@@ -52,8 +52,9 @@
         "settle_reads": 1,
         "delete_state": "TERMINATING",
         "deleted_state": "TERMINATED",
-        "terminated_listed": true,
-        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "assumption"}
+        "terminated_listed": false,
+        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "assumption"},
+        "terminated_listed_note": "inferred, not measured: baseline 09 deleted a Subnet and then its VCN on real OCI with a Relay and module that have no TERMINATED handling, which works only if the terminated Subnet is no longer listed"
       },
       "delete_conditions": [
         {"id": "vcn-has-subnets", "blocked_by": "subnet", "via": "vcnId", "status": 409, "code": "Conflict", "basis": "documented"}
@@ -97,8 +98,9 @@
         "settle_reads": 1,
         "delete_state": "TERMINATING",
         "deleted_state": "TERMINATED",
-        "terminated_listed": true,
-        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "assumption"}
+        "terminated_listed": false,
+        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "assumption"},
+        "terminated_listed_note": "inferred, not measured: baseline 09 deleted a Subnet and then its VCN on real OCI with a Relay and module that have no TERMINATED handling, which works only if the terminated Subnet is no longer listed"
       },
       "validation": [
         {"id": "subnet-cidr-inside-vcn", "status": 400, "code": "InvalidParameter", "basis": "documented"},

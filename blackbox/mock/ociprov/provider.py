@@ -60,6 +60,7 @@ class Provider:
         self.tokens = {}  # opc-retry-token -> id
         self.settle_override = {}  # type -> reads, set by the test controller
         self.number_style = "float"  # how whole numbers of the shape configuration are written: "float" (2.0) or "integer" (2)
+        self.listed_override = {}  # type -> whether a terminated object stays listed, set by the test controller
         self.pinned_ids = {}  # ocid type -> queue of identifiers the test controller chose for the next creations
 
     def tick(self):
@@ -123,7 +124,7 @@ class Provider:
             o["lifecycleState"] = lc.get("deleted_state", "TERMINATED")
             if rtype == "instance":
                 self._release_instance(oid)
-            if not lc.get("terminated_listed", True):
+            if not self.listed_override.get(rtype, lc.get("terminated_listed", True)):
                 del self.objs[rtype][oid]
         m["pending"] = None
 

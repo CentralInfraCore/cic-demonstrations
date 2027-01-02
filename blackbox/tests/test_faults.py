@@ -44,6 +44,16 @@ class FaultTest(unittest.TestCase):
             self.assertRegex(raw, expect)
         self.assertEqual(self.w.mock.control("POST", "/ctl/number-style", {"style": "x"})[0], 400)
 
+    def test_terminated_listing_is_a_provider_fact_the_test_can_flip(self):
+        for listed in (False, True):
+            self.w.mock.control("POST", "/ctl/terminated-listed", {"type": "vcn", "listed": listed})
+            st, v, _ = self.w.vcn(displayName="t%d" % listed)
+            self.w.mock.control("POST", "/ctl/advance", {})
+            self.assertEqual(self.w.op.call("DELETE", "/vcns/" + v["id"])[0], 204)
+            self.w.mock.control("POST", "/ctl/advance", {})
+            ids = [x["id"] for x in self.w.op.call("GET", "/vcns", query={"compartmentId": COMP})[1]]
+            self.assertEqual(v["id"] in ids, listed)
+
     def test_status_faults_before_the_request_change_nothing(self):
         for status, code in ((403, "NotAuthorized"), (404, "NotAuthorizedOrNotFound"), (409, "Conflict"), (412, "NoEtagMatch"), (429, "TooManyRequests"), (500, "InternalError")):
             self.faults({"id": "f%d" % status, "match": {"operation": "core.CreateVcn"}, "action": {"type": "status", "status": status, "code": code}})

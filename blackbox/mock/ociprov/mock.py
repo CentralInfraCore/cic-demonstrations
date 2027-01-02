@@ -176,6 +176,11 @@ class Mock:
             self.provider.settle_override[body["type"]] = int(body["reads"])
             self.audit.record(event="settle", type=body["type"], reads=int(body["reads"]), source="control")
             return 200, {"settle_override": self.provider.settle_override}
+        if path == "/ctl/terminated-listed" and method == "POST":
+            # whether a terminated object of a type stays in the provider's listings is a provider fact the catalog only assumes for VCN and Subnet
+            self.provider.listed_override[str(body["type"])] = bool(body["listed"])
+            self.audit.record(event="terminated-listed", type=str(body["type"]), listed=bool(body["listed"]), source="control")
+            return 200, {"listed_override": self.provider.listed_override}
         if path == "/ctl/number-style" and method == "POST":
             # the wire form of whole numbers in the shape configuration is a provider fact this mock does not know; the test chooses it
             if body.get("style") not in ("float", "integer"):
