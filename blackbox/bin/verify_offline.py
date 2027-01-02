@@ -72,6 +72,8 @@ for sd in scen:
     cfg = sd / "release" / "config"
     # (a) every package the Relay wrote, under the policy of its kind, as the online packages-verify did
     tsv = sd / "packages" / "packages.tsv"
+    if not tsv.exists():
+        tsv = sd / "out" / "packages" / "packages.tsv"  # BB-07 keeps the online package verification under out/
     online = {}
     if tsv.exists():
         for line in tsv.read_text().splitlines():
@@ -112,6 +114,34 @@ for sd in scen:
         a, b = strip(recorded["result"]), strip(res["result"])
         chk("BB-09 %s: chain %s verified again offline gives the recorded result" % (name, vd.name), a == b, "identical result (without checked_at)",
             {"evidence": b.get("evidence_verdict"), "acceptance": b.get("acceptance"), "full_acceptance": b.get("full_acceptance"), "same": a == b})
+# (c) negative control for the signers' authorisation window (finding BB-F2): the same chain with the window of the synthetic signers ended on
+# 2027-01-01 (what the Relay's default of make_release_vectors.entry() writes) must be refused by the verifier, today, as SIGNER_NOT_AUTHORIZED.
+# The policy and its pins are changed together, in a copy: the chain then is what a release built with that window would be.
+import shutil
+import tempfile
+ctl_src = next((vd / "package" for sd in scen for vd in sorted(sd.glob("verify-vcn*")) if (vd / "package" / "release-policy.json").exists()), None)
+if ctl_src is None:
+    chk("BB-09 negative control: a chain with the old signer window is refused", False, "an archived VCN chain to copy", None)
+else:
+    with tempfile.TemporaryDirectory() as td:
+        cp = pathlib.Path(td) / "package"
+        shutil.copytree(ctl_src, cp)
+        pol = (cp / "release-policy.json").read_bytes()
+        assert b"2046-01-01T00:00:00Z" in pol, "the archived policy does not carry the 2046 window"
+        new = pol.replace(b"2046-01-01T00:00:00Z", b"2027-01-01T00:00:00Z")
+        d = "sha256:" + hashlib.sha256(new).hexdigest()
+        pins = json.loads((cp / "pins.json").read_text())
+        for k in [k for k, x in pins.items() if x == "sha256:" + hashlib.sha256(pol).hexdigest()]:
+            pins[k] = d
+        (cp / "pins.json").write_text(json.dumps(pins, sort_keys=True))
+        for n in ("release-policy.json", "primitive-release-policy.json"):
+            if (cp / n).exists() and (cp / n).read_bytes() == pol:
+                (cp / n).write_bytes(new)
+        code, res = wp4.verify(cp.resolve(), O1, None, [])
+        txt = json.dumps(res)
+        ok = "SIGNER_NOT_AUTHORIZED" in txt and res["result"].get("full_acceptance") != "ACCEPTED"
+        chk("BB-09 negative control: the same chain with the signers' window ended on 2027-01-01 is refused as SIGNER_NOT_AUTHORIZED (the window check is not loosened)", ok, "SIGNER_NOT_AUTHORIZED and full_acceptance not ACCEPTED",
+            {"evidence": res["result"].get("evidence_verdict"), "acceptance": res["result"].get("acceptance"), "full_acceptance": res["result"].get("full_acceptance"), "signer_not_authorized": "SIGNER_NOT_AUTHORIZED" in txt})
 doc = {"checks": rows, "check_summary": {"pass": sum(r["result"] == "PASS" for r in rows), "fail": sum(r["result"] == "FAIL" for r in rows)}}
 text = json.dumps(doc, indent=1, sort_keys=True)
 if out_path:

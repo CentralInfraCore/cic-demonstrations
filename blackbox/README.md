@@ -91,5 +91,12 @@ not on); `env/down.sh` stops only what the run started. Scenarios are in `scenar
 `bin/verify_offline.py`, the report in `bin/report.py` (PASS, FAIL, SKIP and INCOMPLETE apart), the findings in `FINDINGS.md`. The manual-only
 GitHub Actions workflow is `.github/workflows/oci-blackbox.yml` (`workflow_dispatch` only; it has not been run: push and dispatch are held).
 
+## Harness versus production (stage 3)
+The black-box run wraps, and never edits, the scripts of `harness/` (`release.sh`, `drive.sh`) that the baselines use: `env/release.sh` and `env/drive.sh`
+are their derivatives with three differences (provider-generated identifiers bound by the release builder's own mechanism, an API-conformant launch
+profile in `profiles/`, the signers' authorisation window of the synthetic certificates). Findings about the Relay, the Oracle module or the registry are
+in `FINDINGS.md` with file and line; none of those repositories is edited. `RESOLUTION-FEASIBILITY.md` assesses the Relay's resolution mechanism;
+`PUBLICATION-PLAN.md` is the plan for publishing this branch (not started).
+
 ## Licence
 CC BY-NC-SA 4.0, as the rest of this repository (`LICENSING.md`).

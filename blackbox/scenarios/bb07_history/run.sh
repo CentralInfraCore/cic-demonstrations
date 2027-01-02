@@ -176,4 +176,5 @@ PY
 fi
 say "state branch: $(git -C "$IAC" log --format='%h %s' state | tr '\n' '|' | cut -c1-600)"
 say "intent branch: $(git -C "$IAC" log --format='%h %s' intent | tr '\n' '|' | cut -c1-300)"
+mc live-ids > "$RUN/out/final-ids.json" 2>/dev/null; mc keep "$RUN" > /dev/null 2>&1; mc relay-audit > "$RUN/out/provider-relay-audit.jsonl" 2>&1
 say "done"

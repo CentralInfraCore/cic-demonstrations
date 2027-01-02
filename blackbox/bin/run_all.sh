@@ -19,6 +19,7 @@ stage() { # <name> <command...> : runs one stage, records exit code and duration
   return 0
 }
 fresh() { bash "$BB/env/down.sh" "$WORK" >/dev/null 2>&1; bash "$BB/env/up.sh" "$WORK" "$1" > "$EV/status/up-$1.log" 2>&1; }
+fresh_profile() { bash "$BB/env/down.sh" "$WORK" >/dev/null 2>&1; BB_PROFILE=$1 bash "$BB/env/up.sh" "$WORK" "$2" > "$EV/status/up-$2.log" 2>&1; }
 if want mock; then
 # 0. the mock's own tests and the pin and contract checks (no Relay needed)
 stage 00-mock-tests python3 -B "$BB/bin/run_tests.py" --registry "$REGISTRY_TREE" --sdk-core "$SDK_CORE"
@@ -28,15 +29,22 @@ if want integration; then
 for r in a b; do
   fresh bb01 && stage "01-observation-$r" python3 -B "$BB/scenarios/bb01_observation.py" "$WORK" "$EV/bb01-$r" --number-style integer
 done
-# 1b. the same observation with whole numbers written as 2.0: a measured sensitivity, graded separately
-fresh bb01f && stage 01-observation-float python3 -B "$BB/scenarios/bb01_observation.py" "$WORK" "$EV/bb01-float" --number-style float
+# 1b. numbers in the provider's answer (finding BB-F4): the Flex launch profile, whole numbers written 2 and 2.0, and an integer in sourceDetails
+fresh_profile instance-launch-flex.json bb01xf && stage 01x-numeric-flex env BB_PROFILE=instance-launch-flex.json python3 -B "$BB/scenarios/bb01x_numeric.py" "$WORK" "$EV/bb01x-flex" flex
+fresh bb01xm && stage 01x-numeric-micro python3 -B "$BB/scenarios/bb01x_numeric.py" "$WORK" "$EV/bb01x-micro" micro
 # 2. BB-02, BB-04, BB-03 on one adopted world
 fresh bb02 && stage 02-04-03-drift-and-execute python3 -B "$BB/scenarios/bb02_04_execute.py" "$WORK" "$EV/bb02-04-03"
 # 3. BB-05, BB-06
 fresh bb05 && stage 05-06-lifecycle python3 -B "$BB/scenarios/bb05_06_lifecycle.py" "$WORK" "$EV/bb05-06"
-# 4. BB-07 history D1-D6 on VCN and Subnet, chained signatures with a throw-away key
-fresh bb07 && stage 07-history env V0_KINDS=vcn,subnet V0_CHAIN=1 bash "$BB/scenarios/bb07_history/run.sh" "$WORK" "$EV/bb07-two"
+# 4. BB-07 history D1-D6 on all three objects, provider-generated identifiers, chained signatures with a throw-away key
+fresh bb07 && stage 07-history-three env V0_KINDS=vcn,subnet,instance V0_CHAIN=1 bash "$BB/scenarios/bb07_history/run.sh" "$WORK" "$EV/bb07-three"
+python3 -B "$BB/bin/bb07_status.py" "$EV/bb07-three" three > "$EV/bb07-three/result.json" 2>/dev/null
+# 4a. the same history on VCN and Subnet only
+fresh bb07b && stage 07-history-two env V0_KINDS=vcn,subnet V0_CHAIN=1 bash "$BB/scenarios/bb07_history/run.sh" "$WORK" "$EV/bb07-two"
 python3 -B "$BB/bin/bb07_status.py" "$EV/bb07-two" two > "$EV/bb07-two/result.json" 2>/dev/null
+# 4a'. negative control: the provider's own settle rule (a subnet is PROVISIONING for two reads) refuses the launch of the instance on it
+fresh bb07u && stage 07-history-unsettled env V0_KINDS=vcn,subnet,instance V0_CHAIN=1 BB_SUBNET_SETTLE=2 bash "$BB/scenarios/bb07_history/run.sh" "$WORK" "$EV/bb07-unsettled"
+python3 -B "$BB/bin/bb07_status.py" "$EV/bb07-unsettled" unsettled > "$EV/bb07-unsettled/result.json" 2>/dev/null
 # 4b. a terminated VCN or Subnet that the provider keeps listed (an assumption of the catalog, measured here as a sensitivity)
 fresh bb05s && stage 05s-terminated-listed python3 -B "$BB/scenarios/bb05s_terminated_listed.py" "$WORK" "$EV/bb05s"
 bash "$BB/env/down.sh" "$WORK" >/dev/null 2>&1

@@ -56,18 +56,20 @@ add("BB-01b", "observation, independent second run", checks_of("bb01-b/result.js
 a, b = load("bb01-a/result.json"), load("bb01-b/result.json")
 same = a and b and json.dumps(a["semantic"], sort_keys=True) == json.dumps(b["semantic"], sort_keys=True)
 add("BB-01=", "two independent runs give the same semantic result", None if not (a and b) else [{"check": "semantic equality of run a and run b (observed state, verdicts, effective configuration, registry projection, measurements, Relay audit counts)", "result": "PASS" if same else "FAIL", "expected": "equal", "seen": "equal" if same else "different"}])
-add("BB-01f", "observation with whole numbers written as 2.0 (sensitivity)", checks_of("bb01-float/result.json"), finding="BB-F4")
+add("BB-01x/flex", "numbers in the provider's answer, Flex launch profile: host projection and composed step input, 2 and 2.0 (expected refusals are negative controls)", checks_of("bb01x-flex/result.json"), finding="BB-F4")
+add("BB-01x/micro", "an integer in a projected member (sourceDetails.bootVolumeSizeInGBs): read without and with it", checks_of("bb01x-micro/result.json"), finding="BB-F4")
 add("BB-02/03/04", "external drift, authorized execute, unauthorized execute", checks_of("bb02-04-03/result.json"))
 add("BB-05/06", "dependency protection; external delete, binding end, re-creation", checks_of("bb05-06/result.json"))
-add("BB-05s", "terminated Subnet kept listed by the provider (sensitivity)", checks_of("bb05s/result.json"), finding="BB-F5")
-add("BB-07", "history reconstruction D1-D6 on VCN and Subnet (baseline 09 orchestration)", (load("bb07-two/result.json") or {}).get("checks"))
-add("BB-07i", "history reconstruction with the Instance", None, skip="the demonstration driver's synthetic create-instance body is rejected by an API-conformant provider (finding BB-F3)", finding="BB-F3")
+add("BB-05s", "a terminated Subnet the provider keeps listed: the Relay refuses the VCN delete (the other listing behaviour; the default is BB-05)", checks_of("bb05s/result.json"), finding="BB-F5")
+add("BB-07", "history reconstruction D1-D6 on VCN, Subnet and Instance (baseline 09 orchestration, provider-generated identifiers, chained signatures)", (load("bb07-three/result.json") or {}).get("checks"))
+add("BB-07b", "history reconstruction D1-D6 on VCN and Subnet only", (load("bb07-two/result.json") or {}).get("checks"))
+add("BB-07u", "negative control: the launch of the instance on a subnet that is still PROVISIONING is refused by the provider", (load("bb07-unsettled/result.json") or {}).get("checks"))
 for c in ("read", "w1", "w2", "w3", "w4", "w5"):
     add("BB-08/" + c, "provider faults: " + ("reads and listing" if c == "read" else "write fault " + c), checks_of("bb08/%s/result.json" % c))
 add("BB-09", "offline verification of the kept evidence with the existing verifiers", (load("bb09-offline.json") or {}).get("checks"))
 for s in scen:
     sid = s["id"]
-    st = {"BB-01a": "01-observation-a", "BB-01b": "01-observation-b", "BB-01f": "01-observation-float", "BB-02/03/04": "02-04-03-drift-and-execute", "BB-05/06": "05-06-lifecycle", "BB-05s": "05s-terminated-listed", "BB-07": "07-history", "BB-09": "09-offline-verification"}.get(sid)
+    st = {"BB-01a": "01-observation-a", "BB-01b": "01-observation-b", "BB-01x/flex": "01x-numeric-flex", "BB-01x/micro": "01x-numeric-micro", "BB-02/03/04": "02-04-03-drift-and-execute", "BB-05/06": "05-06-lifecycle", "BB-05s": "05s-terminated-listed", "BB-07": "07-history-three", "BB-07b": "07-history-two", "BB-07u": "07-history-unsettled", "BB-09": "09-offline-verification"}.get(sid)
     if st and st in stages and stages[st]["exit"] not in (0, 1) and s["status"] in ("PASS", "FAIL"):
         s["status"] = "INCOMPLETE"
         s["reason"] = "the stage ended with exit %s" % stages[st]["exit"]

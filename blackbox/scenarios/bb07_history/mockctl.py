@@ -72,6 +72,19 @@ def main():
     elif cmd == "settle":
         # how many reads a new object of the type needs before it leaves its creating state (the mock's settle rule is an assumption, the test chooses it)
         print(ctl.call("POST", "/ctl/settle", {"type": args[0], "reads": int(args[1])})[0])
+    elif cmd == "keep":
+        # the Relay's state (packages, ledger) and the public release material, in the layout of the other scenarios, so that the offline stage can verify them
+        import shutil
+        dst = args[0]
+        c.copy_relay_state(env, os.path.join(dst, "relay"))
+        for part in ("config", "verify"):
+            if os.path.isdir(os.path.join(env.rel, part)):
+                shutil.copytree(os.path.join(env.rel, part), os.path.join(dst, "release", part), dirs_exist_ok=True)
+        shutil.copy(os.path.join(env.rel, "release.json"), os.path.join(dst, "release"))
+        print("kept")
+    elif cmd == "live-ids":
+        objs = c.export(env)["final"]["objects"]
+        print(json.dumps({k: [o["id"] for o in objs[k] if o.get("lifecycleState") not in ("TERMINATED", "TERMINATING")] for k in ("vcn", "subnet", "instance")}, sort_keys=True))
     elif cmd == "relay-audit":
         for a in c.audit_records(env):
             if a.get("principal") == "relay":

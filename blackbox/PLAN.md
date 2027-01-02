@@ -57,6 +57,11 @@ delete, binding end, re-creation), BB-07 (baseline 09 D1-D6 orchestration on VCN
 faults, five write faults each in its own environment), BB-09 (the existing offline verifiers over the kept evidence, with no stack running).
 Findings BB-F1..BB-F10 are in `FINDINGS.md`. The Instance is not run through D1-D6 (BB-F3); general ComputeResource claims are not graded as proven.
 
+## 3c. Stage 3: stabilisation (local commits, no push)
+BB-F1/F2/F3 are handled in the harness (provider-generated identifiers, the signers' window of the synthetic certificates, an API-conformant launch
+profile); BB-F8 is traced to its layer, BB-F4 to its two rules, BB-F5 has both listing behaviours as separate cases, BB-F6 is assessed. BB-07 runs the
+complete D1-D6 on VCN, Subnet and Instance under new identifiers. See `FINDINGS.md`, `RESOLUTION-FEASIBILITY.md`, `PUBLICATION-PLAN.md`.
+
 ## 4. Not in this stage
 - BB-01 to BB-09 driven through the real Relay and the WASM guest; the recorded semantic test vectors.
 - The WASM build from the current module source (the builder image of the module is a local TinyGo image; it has to be built and the
