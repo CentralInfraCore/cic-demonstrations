@@ -1,0 +1,7 @@
+{
+ "availability_domain": "AD-1",
+ "shape": "VM.Standard.E2.1.Micro",
+ "source_details": {"bootVolumeSizeInGBs": 50, "imageId": "ocid1.image.oc1.eu-frankfurt-1.demoimage00000001", "sourceType": "image"},
+ "vcn_name": "prod-vcn",
+ "vnic": {"assignPublicIp": false}
+}

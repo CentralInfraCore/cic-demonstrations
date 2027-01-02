@@ -1,0 +1,204 @@
+{
+  "catalog_version": 1,
+  "doc": "Resource catalog of the black-box OCI provider mock. Per resource it keeps apart: the general CIC schema (by id and digest), the OCI realization and its correspondence, the OCI API contract, the provider behaviour rules, and what an observation can and cannot prove. The semantic model is NOT derived from the OCI SDK; the SDK fixes only the technical API contract. Every behaviour rule carries a basis: measured (a recorded real run), documented (OCI documentation), or assumption (a simulation assumption, not verified).",
+  "service": "core",
+  "api_version": "20160918",
+  "region": "eu-frankfurt-1",
+  "sources": {
+    "registry": {
+      "repository": "CentralInfraCore/cic-schema-registry",
+      "commit": "c24399d4a67847588b35514d1675e0eac697a2c2",
+      "note": "2027 chain re-issues; the content of the general releases is byte-identical to the src2026 releases"
+    },
+    "oci_sdk": {
+      "module": "github.com/oracle/oci-go-sdk/v65",
+      "version": "v65.121.0",
+      "commit": "c46dec5c0e366f206199c1b44a4e090ee1c9af99",
+      "role": "technical API contract only (operations, paths, wire fields, mandatory flags)"
+    },
+    "recorded_real_behaviour": [
+      {"id": "terminated-instances-stay-listed", "source": "cic-demonstrations baselines/03-2026-12-28-real-oci-v0/BASELINE-03.md", "statement": "terminated instances stay listed for hours in a real list_instances"},
+      {"id": "subnet-public-ip-default-false", "source": "cic-demonstrations baselines/09-2026-12-30-real-oci-v0-d1-d6/BASELINE-09.md", "statement": "a Subnet created without the flag has prohibitPublicIpOnVnic = false on the real provider"}
+    ]
+  },
+  "resources": {
+    "vcn": {
+      "collection": "vcns",
+      "ocid_type": "vcn",
+      "oci_model": "core.Vcn",
+      "semantic": {
+        "general_schema": {"id": "cic:network:NetworkSpace@v0.1.0", "file": "general/network/network-space/network-space.v0.1.0-src2027.yaml", "sha256": "93be964120b9115dd47b990aa8d98d970d8f107a306de70a64a352ddae391477"},
+        "oci_realization": {"id": "cic:network:NetworkSpaceOracleCloud@v0.1.0", "file": "providers/oracle-cloud/network/network-space/network-space.v0.1.0-src2027.yaml", "sha256": "2b71c0af4e0ac8dc3f541050ceeb69956b803530803004b6d168cd6213920f07"},
+        "correspondence": {"file": "providers/oracle-cloud/network/network-space/network-space.correspondence.yaml", "sha256": "e4b0bdb5aa79e0fe727bdc3285cd4b0670a99d74df9be376be71e0d272d53eae", "signed_release": false}
+      },
+      "api": {
+        "create": {"operation": "core.CreateVcn", "method": "POST", "path": "/vcns", "success": 200},
+        "get": {"operation": "core.GetVcn", "method": "GET", "path": "/vcns/{id}", "success": 200},
+        "list": {"operation": "core.ListVcns", "method": "GET", "path": "/vcns", "success": 200, "required_filters": ["compartmentId"], "filters": ["compartmentId", "displayName", "lifecycleState"]},
+        "update": {"operation": "core.UpdateVcn", "method": "PUT", "path": "/vcns/{id}", "success": 200},
+        "delete": {"operation": "core.DeleteVcn", "method": "DELETE", "path": "/vcns/{id}", "success": 204}
+      },
+      "fields": {
+        "create_required": ["compartmentId"],
+        "create_one_of": [["cidrBlock", "cidrBlocks"]],
+        "create_only": ["compartmentId", "cidrBlock", "cidrBlocks", "dnsLabel", "isIpv6Enabled"],
+        "mutable": ["displayName", "freeformTags", "definedTags"],
+        "output_only": ["id", "lifecycleState", "timeCreated", "defaultRouteTableId", "defaultSecurityListId", "defaultDhcpOptionsId", "vcnDomainName", "ipv6CidrBlocks"],
+        "defaults": {"freeformTags": {}, "definedTags": {}}
+      },
+      "lifecycle": {
+        "create_state": "PROVISIONING",
+        "settled_state": "AVAILABLE",
+        "settle_reads": 1,
+        "delete_state": "TERMINATING",
+        "deleted_state": "TERMINATED",
+        "terminated_listed": false,
+        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "assumption"},
+        "terminated_listed_note": "inferred, not measured: baseline 09 deleted a Subnet and then its VCN on real OCI with a Relay and module that have no TERMINATED handling, which works only if the terminated Subnet is no longer listed"
+      },
+      "delete_conditions": [
+        {"id": "vcn-has-subnets", "blocked_by": "subnet", "via": "vcnId", "status": 409, "code": "Conflict", "basis": "documented"}
+      ],
+      "provable": ["compartmentId", "cidrBlocks", "displayName", "dnsLabel", "freeformTags", "definedTags", "lifecycleState", "isIpv6Enabled"],
+      "not_provable": ["byoipv6CidrDetails", "securityAttributes", "isZprOnly", "isOracleGuaAllocationEnabled", "ipv6PrivateCidrBlocks"],
+      "not_provable_note": "fields of the registry correspondence that a read of this mock does not return; an observation must qualify them, not invent them"
+    },
+    "subnet": {
+      "collection": "subnets",
+      "ocid_type": "subnet",
+      "oci_model": "core.Subnet",
+      "semantic": {
+        "general_schema": {"id": "cic:network:Subnet@v0.1.0", "file": "general/network/subnet/subnet.v0.1.0-src2027.yaml", "sha256": "70add567487512415283cf864686040a6c8a6b465e723a7d8ecd01fc210e7d11"},
+        "oci_realization": {"id": "cic:network:SubnetOracleCloud@v0.1.0", "file": "providers/oracle-cloud/network/subnet/subnet.v0.1.0-src2027.yaml", "sha256": "4c3763b60be79fdfd9e91506bc7f47d98760f569b4a9250e421e41c3a620ea90"},
+        "correspondence": {"file": "providers/oracle-cloud/network/subnet/subnet.correspondence.yaml", "sha256": "6f375bc19cb292d98f2935df2adbd0eee2830d77396638862c97cdeb9b2d7709", "signed_release": false}
+      },
+      "api": {
+        "create": {"operation": "core.CreateSubnet", "method": "POST", "path": "/subnets", "success": 200},
+        "get": {"operation": "core.GetSubnet", "method": "GET", "path": "/subnets/{id}", "success": 200},
+        "list": {"operation": "core.ListSubnets", "method": "GET", "path": "/subnets", "success": 200, "required_filters": ["compartmentId"], "filters": ["compartmentId", "vcnId", "displayName", "lifecycleState"]},
+        "update": {"operation": "core.UpdateSubnet", "method": "PUT", "path": "/subnets/{id}", "success": 200},
+        "delete": {"operation": "core.DeleteSubnet", "method": "DELETE", "path": "/subnets/{id}", "success": 204}
+      },
+      "fields": {
+        "create_required": ["compartmentId", "vcnId"],
+        "mock_requires": ["cidrBlock"],
+        "mock_unsupported": ["ipv4CidrBlocks", "ipv6CidrBlock"],
+        "create_only": ["compartmentId", "vcnId", "cidrBlock", "ipv4CidrBlocks", "ipv6CidrBlock", "dnsLabel", "availabilityDomain", "prohibitPublicIpOnVnic", "prohibitInternetIngress"],
+        "mutable": ["displayName", "freeformTags", "definedTags", "dhcpOptionsId", "routeTableId", "securityListIds"],
+        "output_only": ["id", "lifecycleState", "timeCreated", "virtualRouterIp", "virtualRouterMac", "subnetDomainName", "ipv4CidrBlocks", "ipv6CidrBlocks", "ipv6VirtualRouterIp"],
+        "defaults": {"prohibitPublicIpOnVnic": false, "prohibitInternetIngress": false, "freeformTags": {}, "definedTags": {}},
+        "defaults_basis": {"prohibitPublicIpOnVnic": "measured", "others": "documented"}
+      },
+      "references": [
+        {"field": "vcnId", "to": "vcn", "missing": {"status": 404, "code": "NotAuthorizedOrNotFound"}, "basis": "documented"}
+      ],
+      "lifecycle": {
+        "create_state": "PROVISIONING",
+        "settled_state": "AVAILABLE",
+        "settle_reads": 1,
+        "delete_state": "TERMINATING",
+        "deleted_state": "TERMINATED",
+        "terminated_listed": false,
+        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "assumption"},
+        "terminated_listed_note": "inferred, not measured: baseline 09 deleted a Subnet and then its VCN on real OCI with a Relay and module that have no TERMINATED handling, which works only if the terminated Subnet is no longer listed"
+      },
+      "validation": [
+        {"id": "subnet-cidr-inside-vcn", "status": 400, "code": "InvalidParameter", "basis": "documented"},
+        {"id": "subnet-cidr-overlap", "status": 400, "code": "InvalidParameter", "basis": "documented"}
+      ],
+      "delete_conditions": [
+        {"id": "subnet-has-private-ips", "blocked_by": "privateIp", "via": "subnetId", "status": 409, "code": "Conflict", "basis": "documented"}
+      ],
+      "provable": ["compartmentId", "vcnId", "cidrBlock", "displayName", "dnsLabel", "availabilityDomain", "prohibitPublicIpOnVnic", "prohibitInternetIngress", "freeformTags", "definedTags", "lifecycleState", "routeTableId", "dhcpOptionsId", "securityListIds"],
+      "not_provable": ["securityAttributes"],
+      "not_provable_note": "the subnet-to-instance relation is not a Subnet field: it is a fact of the VNIC attachment of the instance"
+    },
+    "instance": {
+      "collection": "instances",
+      "ocid_type": "instance",
+      "oci_model": "core.Instance",
+      "semantic": {
+        "general_schema": {"id": "cic:compute:ComputeResource", "file": null, "sha256": null, "note": "the general ComputeResource has no 2027 release in the registry; only the Oracle realization has (not re-issued in the general family). Open item of the plan."},
+        "oci_realization": {"id": "cic:compute:ComputeResourceOracleCloud@v0.1.0", "file": "providers/oracle-cloud/compute/compute-resource/compute-resource.v0.1.0-src2027.yaml", "sha256": "368e82598fca673b96c50b3ed1ddb3caab4a2093fcc9e8ffb5af436dd32bcddf"},
+        "correspondence": {"file": "providers/oracle-cloud/compute/compute-resource/compute-resource.correspondence.yaml", "sha256": "710e5b3737568bb79d16beb26fdb878f9f88266dd1981ebaa0f945226c107933", "signed_release": false}
+      },
+      "api": {
+        "create": {"operation": "core.LaunchInstance", "method": "POST", "path": "/instances", "success": 200},
+        "get": {"operation": "core.GetInstance", "method": "GET", "path": "/instances/{id}", "success": 200},
+        "list": {"operation": "core.ListInstances", "method": "GET", "path": "/instances", "success": 200, "required_filters": ["compartmentId"], "filters": ["compartmentId", "availabilityDomain", "displayName", "lifecycleState"]},
+        "update": {"operation": "core.UpdateInstance", "method": "PUT", "path": "/instances/{id}", "success": 200},
+        "delete": {"operation": "core.TerminateInstance", "method": "DELETE", "path": "/instances/{id}", "success": 204, "query": ["preserveBootVolume"]}
+      },
+      "fields": {
+        "create_required": ["availabilityDomain", "compartmentId"],
+        "mock_requires": ["shape"],
+        "create_one_of": [["imageId", "sourceDetails"]],
+        "create_only": ["availabilityDomain", "compartmentId", "shape", "shapeConfig", "imageId", "sourceDetails", "createVnicDetails", "subnetId", "metadata", "hostnameLabel"],
+        "mutable": ["displayName", "freeformTags", "definedTags"],
+        "output_only": ["id", "lifecycleState", "timeCreated", "region", "faultDomain", "launchMode"],
+        "not_returned_by_read": ["createVnicDetails", "subnetId"],
+        "defaults": {"freeformTags": {}, "definedTags": {}, "metadata": {}},
+        "basis": {"not_returned_by_read": "measured (module measurement, real run): the instance-to-subnet relation lives only in the VNIC attachment"}
+      },
+      "needs": {"subnet": "createVnicDetails.subnetId or subnetId"},
+      "shapes": ["VM.Standard.E2.1.Micro", "VM.Standard.E4.Flex", "VM.Standard.E5.Flex", "VM.Standard.A1.Flex"],
+      "shapes_basis": "assumption: a small allow-list (VM.Standard.E2.1.Micro is the fixed shape of the real launches of the baseline 09 run; a fixed shape carries no shapeConfig in this mock, which real OCI may differ in: not measured); image existence is not validated beyond the OCID form",
+      "lifecycle": {
+        "create_state": "PROVISIONING",
+        "settled_state": "RUNNING",
+        "settle_reads": 2,
+        "delete_state": "TERMINATING",
+        "deleted_state": "TERMINATED",
+        "terminated_listed": true,
+        "basis": {"states": "documented", "settle_reads": "assumption", "terminated_listed": "measured"}
+      },
+      "provable": ["availabilityDomain", "compartmentId", "shape", "displayName", "freeformTags", "definedTags", "lifecycleState", "sourceDetails"],
+      "not_provable": ["subnetId", "createVnicDetails"],
+      "not_provable_note": "subnetId and the boot volume size are derivable only from separate reads (VNIC attachment, boot volume attachment, boot volume)"
+    },
+    "vnicAttachment": {
+      "collection": "vnicAttachments",
+      "ocid_type": "vnicattachment",
+      "oci_model": "core.VnicAttachment",
+      "read_only": true,
+      "api": {"list": {"operation": "core.ListVnicAttachments", "method": "GET", "path": "/vnicAttachments", "success": 200, "required_filters": ["compartmentId"], "filters": ["compartmentId", "instanceId", "availabilityDomain", "vnicId"]}}
+    },
+    "privateIp": {
+      "collection": "privateIps",
+      "ocid_type": "privateip",
+      "oci_model": "core.PrivateIp",
+      "read_only": true,
+      "api": {"list": {"operation": "core.ListPrivateIps", "method": "GET", "path": "/privateIps", "success": 200, "filters": ["subnetId", "vnicId", "ipAddress"]}}
+    },
+    "bootVolume": {
+      "collection": "bootVolumes",
+      "ocid_type": "bootvolume",
+      "oci_model": "core.BootVolume",
+      "read_only": true,
+      "api": {"get": {"operation": "core.GetBootVolume", "method": "GET", "path": "/bootVolumes/{id}", "success": 200}}
+    },
+    "bootVolumeAttachment": {
+      "collection": "bootVolumeAttachments",
+      "ocid_type": "instancebootvolumeattachment",
+      "oci_model": "core.BootVolumeAttachment",
+      "read_only": true,
+      "api": {"list": {"operation": "core.ListBootVolumeAttachments", "method": "GET", "path": "/bootVolumeAttachments", "success": 200, "required_filters": ["availabilityDomain", "compartmentId"], "filters": ["availabilityDomain", "compartmentId", "instanceId", "bootVolumeId"]}}
+    },
+    "volumeAttachment": {
+      "collection": "volumeAttachments",
+      "ocid_type": "volumeattachment",
+      "oci_model": "core.VolumeAttachment",
+      "read_only": true,
+      "api": {"list": {"operation": "core.ListVolumeAttachments", "method": "GET", "path": "/volumeAttachments", "success": 200, "required_filters": ["compartmentId"], "filters": ["compartmentId", "instanceId", "volumeId", "availabilityDomain"]}}
+    }
+  },
+  "prepared_not_implemented": ["volume", "internetGateway", "routeTable", "securityList", "dhcpOptions", "natGateway", "serviceGateway", "loadBalancer"],
+  "assumptions": [
+    {"id": "create-status-200", "statement": "OCI core Create*/Launch operations answer 200 OK with the object; the older harness stub answered 201", "basis": "documented, to be checked against the recorded real responses"},
+    {"id": "settle-reads", "statement": "an asynchronous transition completes after a fixed number of reads of the object (default per resource), not after wall-clock time", "basis": "assumption"},
+    {"id": "conflict-codes", "statement": "a delete blocked by dependents answers 409 with code Conflict; the message text is not OCI's", "basis": "documented status, assumed code and text"},
+    {"id": "capacity-error", "statement": "an out-of-capacity launch answers 500 with code InternalError and a message naming host capacity", "basis": "assumption"},
+    {"id": "pagination", "statement": "list calls honour limit and page; the next page is named by the opc-next-page response header", "basis": "documented"},
+    {"id": "image-existence", "statement": "an imageId is accepted when it has the OCID form ocid1.image.*; no image catalogue is simulated", "basis": "assumption"}
+  ]
+}

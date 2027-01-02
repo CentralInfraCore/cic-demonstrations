@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: CC-BY-NC-SA-4.0
+# The stateful OCI black-box run: the real CIC Relay, the Oracle WASM module (built here from the pinned source), hostsign, a throw-away Vault and the
+# new stateful provider mock, on isolated Docker networks. MANUAL ONLY: this workflow has no other trigger and must not get one.
+#
+# Nothing here reaches a real OCI service, holds a secret or changes IAM. The only credential is the repository's read-only token (contents: read);
+# the pinned source repositories are public. PASS, FAIL, SKIP and INCOMPLETE are reported apart (report.json, report.md); the job fails on any FAIL or
+# INCOMPLETE. Diagnostic artifacts are uploaded also on failure.
+name: oci-blackbox
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: "A label for the archive name (letters, digits, dash)"
+        required: false
+        default: "manual"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oci-blackbox
+  cancel-in-progress: false
+
+jobs:
+  blackbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      WORK: ${{ github.workspace }}/../bbwork
+      EVIDENCE: ${{ github.workspace }}/../bbevidence
+    steps:
+      - name: Check out the repository at the dispatched commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: 1 Preflight - the label, the tools, the pins file
+        env:
+          LABEL: ${{ inputs.label }}
+        run: |
+          set -euo pipefail
+          case "$LABEL" in *[!A-Za-z0-9-]*) echo "the label has other characters than letters, digits and dash" >&2; exit 2;; esac
+          docker --version; python3 --version; openssl version; git --version
+          test -f blackbox/env/pins.env
+          python3 -m pip install --user "pyyaml==6.0.3"
+          python3 -c "import yaml"
+
+      - name: 2 Environment - pinned sources, pinned images, engine, the WASM from the pinned Oracle-module source, the SDK contract source
+        run: bash blackbox/env/setup.sh "$WORK"
+
+      - name: 3 Mock contract tests, pin check, SDK contract check
+        run: bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" mock
+
+      - name: 4 CIC black-box integration (BB-01 .. BB-07)
+        if: always()
+        run: bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" integration
+
+      - name: 5 Fault injection (BB-08)
+        if: always()
+        run: bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" faults
+
+      - name: 6 Offline evidence verification (BB-09)
+        if: always()
+        run: bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" offline
+
+      - name: 7 Report, archive metadata, SHA256SUMS
+        if: always()
+        id: report
+        run: |
+          # the exit status of the report group is kept: 0 all PASS, 1 FAIL/SKIP/INCOMPLETE, 3 the archive failed the secret scan (not publishable)
+          set +e
+          bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" report
+          rc=$?
+          echo "status=$rc" >> "$GITHUB_OUTPUT"
+          # publishable is proven, not inferred from the absence of one exit code: the scan record is clean and SHA256SUMS verifies
+          if bash blackbox/bin/publishable.sh "$EVIDENCE"; then echo "publishable=1" >> "$GITHUB_OUTPUT"; fi
+          cat "$EVIDENCE/report.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
+
+      - name: Stop what this run started
+        if: always()
+        run: bash blackbox/env/down.sh "$WORK" || true
+
+      - name: Upload the evidence archive
+        if: always() && steps.report.outputs.publishable == '1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: oci-blackbox-${{ inputs.label }}-${{ github.run_id }}
+          path: ${{ env.EVIDENCE }}
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Verdict
+        if: always()
+        env:
+          REPORT_STATUS: ${{ steps.report.outputs.status }}
+        run: |
+          # only a report that ended with 0 is a pass; a missing status (the report step did not run to its end) is a failure too
+          test "$REPORT_STATUS" = "0" || { echo "the run is not a pass (report status: '${REPORT_STATUS:-none}'; 1 = FAIL/SKIP/INCOMPLETE, 3 = not publishable)" >&2; exit 1; }
