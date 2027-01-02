@@ -57,6 +57,24 @@ def main():
         results.append({"check": name, "state": "PASS" if rc == 0 and m and m.group(2) == "0" else "FAIL", "items": int(m.group(1)) if m else 0, "seconds": secs})
         if results[-1]["state"] != "PASS":
             print(out[-3000:])
+    # every script of the black-box environment parses (a scenario that does not parse would only show up as a missing result in the long run)
+    bad = []
+    for root, _d, files in os.walk(ROOT):
+        if os.sep + "results" in root or "__pycache__" in root:
+            continue
+        for fn in files:
+            path = os.path.join(root, fn)
+            if fn.endswith(".py"):
+                try:
+                    compile(open(path).read(), path, "exec")
+                except SyntaxError as e:
+                    bad.append("%s: %s" % (os.path.relpath(path, ROOT), e))
+            elif fn.endswith(".sh"):
+                if subprocess.run(["bash", "-n", path], capture_output=True).returncode != 0:
+                    bad.append(os.path.relpath(path, ROOT))
+    results.append({"check": "syntax of every .py and .sh", "state": "FAIL" if bad else "PASS", "items": len(bad)})
+    if bad:
+        print("\n".join(bad))
     states = [r["state"] for r in results]
     overall = "FAIL" if "FAIL" in states else "INCOMPLETE" if "INCOMPLETE" in states else "SKIP" if "SKIP" in states else "PASS"
     report = {"overall": overall, "results": results, "tests": sum(r.get("tests", 0) for r in results)}

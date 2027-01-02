@@ -103,7 +103,7 @@ def main():
         new_id = bound_id(res)
         wr = s.relay_writes(m3)
         chk.check("BB-06 audit: one Relay POST, a new identifier", wr["write_applied"] == 1 and new_id != v["id"], "1 POST applied, id differs", {"writes": wr["writes"], "new_differs": new_id != v["id"]})
-    doc, state, final, audit = s.finish({"checks": chk.rows, "check_summary": chk.summary(), "listing_of_prod_vcn_after_external_delete": seen_states, None)})
+    doc, state, final, audit = s.finish({"checks": chk.rows, "check_summary": chk.summary(), "listing_of_prod_vcn_after_external_delete": seen_states})
     print(json.dumps(chk.summary()))
     for r in chk.rows:
         if r["result"] != "PASS":

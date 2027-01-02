@@ -38,7 +38,7 @@ s = LocalTestSigner.generate(sys.argv[2]); open(sys.argv[3], 'w').write(s.public
 fi
 export V0_RELAY_COMMIT=$(. "$PINS_FILE"; echo "$RELAY_COMMIT")
 say() { printf '%s\n' "$*" | tee -a "$RUN/log.txt"; }
-fail() { say "FAILED: $*"; mc relay-audit > "$RUN/out/provider-relay-audit.jsonl" 2>&1; BB_DRIVE_RAW=1 "$DRV" "$V0_RELEASE" relay end:instance "$RUN/evidence/end-instance.req.json" > "$RUN/out/drive-raw.out" 2>&1; for c in $(docker ps -a --format '{{.Names}}' | grep '^cic-demo-'); do docker logs "$c" > "$RUN/out/container-$c.log" 2>&1; docker inspect -f '{{.Name}} {{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$c" >> "$RUN/out/containers.txt" 2>&1; done; "$H/env/down.sh" >/dev/null 2>&1; exit 1; }
+fail() { say "FAILED: $*"; rm -f "$RUN/chain-test.key"; mc relay-audit > "$RUN/out/provider-relay-audit.jsonl" 2>&1; BB_DRIVE_RAW=1 "$DRV" "$V0_RELEASE" relay end:instance "$RUN/evidence/end-instance.req.json" > "$RUN/out/drive-raw.out" 2>&1; for c in $(docker ps -a --format '{{.Names}}' | grep '^cic-demo-'); do docker logs "$c" > "$RUN/out/container-$c.log" 2>&1; docker inspect -f '{{.Name}} {{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "$c" >> "$RUN/out/containers.txt" 2>&1; done; "$H/env/down.sh" >/dev/null 2>&1; exit 1; }
 field() { python3 -I -c "
 import json,sys
 l=sys.stdin.read().strip().replace('RESULT ','',1); a=json.loads(l) if l else {}
