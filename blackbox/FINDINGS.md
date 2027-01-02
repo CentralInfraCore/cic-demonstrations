@@ -26,6 +26,23 @@ The findings of the first run stay in `results/2027-01-02/FINDINGS-run2.md` with
 | BB-F9 | A 412 is `COMPLETED` with `succeeded: false`. | naming | unchanged; the checks grade `succeeded`. |
 | BB-F10 | A refusal leaves directories in the package directory. | documented behaviour | unchanged. |
 
+## Harness limit: the adoption identifiers are predicted, not discovered
+
+The identifiers the release binds are **computed in advance** from the run's seed: the mock derives every identifier from `sha256(seed | type | counter)`, so an
+in-process throw-away copy of the mock that replays the same creation order gives the same identifiers. This is a property of the mock, not a discovery
+capability: nothing in the harness, the Relay or the module finds unknown objects at a provider. It would not work against a real provider (whose
+identifiers cannot be predicted), where the operator names the object to adopt, as the real baseline 09 runs did. The scenarios assert the mock handed out
+exactly the predicted identifiers, so a change of the creation order fails loudly instead of binding a wrong object.
+
+## Where each production finding belongs (none is fixed in this PR)
+
+| finding | repository | place | proposed direction (not started) |
+|---|---|---|---|
+| BB-F2 signer window of the demonstration chains | CIC_Relay | `scripts/demo_kind_vectors.py:192` | pass the same window as `make_acceptance_vectors.build()` (`WINDOW_END`) |
+| BB-F4 numbers in projected members; `2.0` in composed input | CIC_Relay (decoder and numeric profile); module only as a design option | `cmd/relay/controlled_write_observed.go:152`, `pkg/realizationrel/values.go`, `pkg/stepinput/stepinput.go` | decide the rule for whole-valued numbers; measure real OCI's wire form first |
+| BB-F8 `prohibitPublicIpOnVnic` not in the observed state | CIC_Relay (demonstration subnet contract); cic-schema-registry only if the contract is to be signed there | `cmd/relay/e2e_subnet_contract_test.go:24-31` | add the member to the contract, or record the limit |
+| BB-F13 module build not byte-reproducible | cic-module-oracle-cloud | the build of `module/` (embedded schema file order) | sort the embedded files, or record the digest per build |
+
 ## New in this run
 
 **BB-F11 (harness, provider timing).** A created Subnet is `PROVISIONING` for two reads in the mock (`settle_reads`, an assumption); the Relay's next step
