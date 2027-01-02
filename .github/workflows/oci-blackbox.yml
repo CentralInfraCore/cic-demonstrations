@@ -37,9 +37,11 @@ jobs:
           persist-credentials: false
 
       - name: 1 Preflight - the label, the tools, the pins file
+        env:
+          LABEL: ${{ inputs.label }}
         run: |
           set -euo pipefail
-          case "${{ inputs.label }}" in *[!A-Za-z0-9-]*) echo "the label has other characters than letters, digits and dash" >&2; exit 2;; esac
+          case "$LABEL" in *[!A-Za-z0-9-]*) echo "the label has other characters than letters, digits and dash" >&2; exit 2;; esac
           docker --version; python3 --version; openssl version; git --version
           test -f blackbox/env/pins.env
           python3 -m pip install --user "pyyaml==6.0.3"
@@ -67,15 +69,21 @@ jobs:
         if: always()
         id: report
         run: |
-          bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" report || echo "failed=1" >> "$GITHUB_OUTPUT"
-          cat "$EVIDENCE/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+          # the exit status of the report group is kept: 0 all PASS, 1 FAIL/SKIP/INCOMPLETE, 3 the archive failed the secret scan (not publishable)
+          set +e
+          bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" report
+          rc=$?
+          echo "status=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" -ne 3 ] && echo "publishable=1" >> "$GITHUB_OUTPUT"
+          cat "$EVIDENCE/report.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit 0
 
       - name: Stop what this run started
         if: always()
         run: bash blackbox/env/down.sh "$WORK" || true
 
       - name: Upload the evidence archive
-        if: always()
+        if: always() && steps.report.outputs.publishable == '1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: oci-blackbox-${{ inputs.label }}-${{ github.run_id }}
@@ -85,5 +93,8 @@ jobs:
 
       - name: Verdict
         if: always()
+        env:
+          REPORT_STATUS: ${{ steps.report.outputs.status }}
         run: |
-          test "${{ steps.report.outputs.failed }}" != "1" || { echo "the report has FAIL or INCOMPLETE entries" >&2; exit 1; }
+          # only a report that ended with 0 is a pass; a missing status (the report step did not run to its end) is a failure too
+          test "$REPORT_STATUS" = "0" || { echo "the run is not a pass (report status: '${REPORT_STATUS:-none}'; 1 = FAIL/SKIP/INCOMPLETE, 3 = not publishable)" >&2; exit 1; }

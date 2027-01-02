@@ -60,9 +60,16 @@ stage 09a-build-verifiers bash "$BB/bin/build_verifiers.sh" "$WORK"
 stage 09-offline-verification python3 -B "$BB/bin/verify_offline.py" "$EV" "$WORK" "$EV/bb09-offline.json"
 fi
 if want report; then
-# 7. the archive meta, the report, the checksums
-python3 -B "$BB/bin/archive_meta.py" "$WORK" "$EV" "$T0"
-python3 -B "$BB/bin/report.py" "$EV"
-( cd "$EV" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
-echo "evidence: $EV ($(wc -l < "$EV/SHA256SUMS") files)"
+# 7. the archive meta, the report, the checksums. The exit status is the gate: 0 only when the report has PASS everywhere, 1 when it has FAIL, SKIP or
+# INCOMPLETE, 3 when the archive is not publishable (the secret scan did not pass or could not run: no SHA256SUMS is written then).
+rc=0
+if python3 -B "$BB/bin/archive_meta.py" "$WORK" "$EV" "$T0"; then scan_ok=1; else scan_ok=0; rc=3; echo "REFUSED: the archive is not publishable (secret scan or archive meta failed)" >&2; fi
+python3 -B "$BB/bin/report.py" "$EV"; rr=$?
+[ "$rr" -eq 0 ] || { [ "$rc" -ne 0 ] || rc=1; }
+if [ "$scan_ok" -eq 1 ]; then
+  ( cd "$EV" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS ) || rc=3
+  echo "evidence: $EV ($(wc -l < "$EV/SHA256SUMS") files)"
+fi
+echo "exit status of the report group: $rc"
+exit "$rc"
 fi

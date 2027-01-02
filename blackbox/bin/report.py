@@ -29,6 +29,9 @@ def add(sid, title, checks, finding=None, skip=None, note=None):
     if checks is None:
         scen.append({"id": sid, "title": title, "status": "INCOMPLETE", "reason": "no result was produced", "checks": [], "finding": finding})
         return
+    if not isinstance(checks, list) or not checks or not all(isinstance(c, dict) and c.get("result") in ("PASS", "FAIL") and c.get("check") for c in checks):
+        scen.append({"id": sid, "title": title, "status": "INCOMPLETE", "reason": "the result has no checks, or a check without a name and a PASS/FAIL result", "checks": [], "finding": finding})
+        return
     fails = [c for c in checks if c["result"] != "PASS"]
     scen.append({"id": sid, "title": title, "status": "FAIL" if fails else "PASS", "pass": len(checks) - len(fails), "fail": len(fails), "failed_checks": fails, "finding": finding, "note": note, "checks": checks})
 
@@ -67,12 +70,37 @@ add("BB-07u", "negative control: the launch of the instance on a subnet that is 
 for c in ("read", "w1", "w2", "w3", "w4", "w5"):
     add("BB-08/" + c, "provider faults: " + ("reads and listing" if c == "read" else "write fault " + c), checks_of("bb08/%s/result.json" % c))
 add("BB-09", "offline verification of the kept evidence with the existing verifiers", (load("bb09-offline.json") or {}).get("checks"))
+# the comparison of the two runs is only as good as the two runs it compares
+_by = {s["id"]: s for s in scen}
+if _by["BB-01="]["status"] == "PASS" and any(_by[i]["status"] not in ("PASS", "FAIL") for i in ("BB-01a", "BB-01b")):
+    _by["BB-01="]["status"] = "INCOMPLETE"
+    _by["BB-01="]["reason"] = "one of the two runs it compares has no graded result"
+
+# The stage that produced each scenario, and the exit status it must have had. A scenario's result is not believed without its stage: a stage that is
+# missing, that ended with a status other than expected, or that failed while every check passed makes the scenario INCOMPLETE. The one stage that is
+# expected to refuse is the negative control of the unsettled subnet (the Relay's create is refused by the provider, the run stops there by design).
+STAGES = {"T0": ["00-mock-tests"], "BB-01a": ["01-observation-a"], "BB-01b": ["01-observation-b"], "BB-01=": ["01-observation-a", "01-observation-b"],
+          "BB-01x/flex": ["01x-numeric-flex"], "BB-01x/micro": ["01x-numeric-micro"], "BB-02/03/04": ["02-04-03-drift-and-execute"], "BB-05/06": ["05-06-lifecycle"],
+          "BB-05s": ["05s-terminated-listed"], "BB-07": ["07-history-three"], "BB-07b": ["07-history-two"], "BB-07u": ["07-history-unsettled"],
+          "BB-09": ["09a-build-verifiers", "09-offline-verification"]}
+for c in ("read", "w1", "w2", "w3", "w4", "w5"):
+    STAGES["BB-08/" + c] = ["08-faults"]
+EXPECTED_EXIT = {"07-history-unsettled": (1,)}   # every other stage must end with 0
 for s in scen:
-    sid = s["id"]
-    st = {"BB-01a": "01-observation-a", "BB-01b": "01-observation-b", "BB-01x/flex": "01x-numeric-flex", "BB-01x/micro": "01x-numeric-micro", "BB-02/03/04": "02-04-03-drift-and-execute", "BB-05/06": "05-06-lifecycle", "BB-05s": "05s-terminated-listed", "BB-07": "07-history-three", "BB-07b": "07-history-two", "BB-07u": "07-history-unsettled", "BB-09": "09-offline-verification"}.get(sid)
-    if st and st in stages and stages[st]["exit"] not in (0, 1) and s["status"] in ("PASS", "FAIL"):
+    if s["status"] not in ("PASS", "FAIL"):
+        continue
+    why = None
+    for st in STAGES.get(s["id"], ["<no stage is defined for this scenario>"]):
+        if st not in stages:
+            why = "the stage %s left no record" % st
+            break
+        ok = EXPECTED_EXIT.get(st, (0,))
+        if stages[st]["exit"] not in ok and not (s["status"] == "FAIL" and stages[st]["exit"] == 1):
+            why = "the stage %s ended with exit %s (expected %s)" % (st, stages[st]["exit"], "/".join(map(str, ok)))
+            break
+    if why:
         s["status"] = "INCOMPLETE"
-        s["reason"] = "the stage ended with exit %s" % stages[st]["exit"]
+        s["reason"] = why
 counts = {k: sum(1 for s in scen if s["status"] == k) for k in ("PASS", "FAIL", "SKIP", "INCOMPLETE")}
 run = load("meta/run.json") or {}
 rep = {"counts": counts, "scenarios": scen, "run": run}
@@ -104,4 +132,5 @@ if a:
     cm += ["## Semantic grading", ""] + ["- %s: %s" % (k, v) for k, v in a.get("semantic_grading", {}).items()] + ["", "## Separate measurements", "", "```", json.dumps(a["measurements"], indent=1, sort_keys=True), "```", "", "## Relay audit during observation (provider's own audit)", "", "`%s`" % j(a["relay_audit"]), ""]
     open(os.path.join(ev, "comparison-bb01.md"), "w").write("\n".join(cm))
 print("\n".join(md[:14 + len(scen)]))
-sys.exit(0 if counts["FAIL"] == 0 and counts["INCOMPLETE"] == 0 else 1)
+# a scenario that is required cannot be skipped: only an all-PASS report is a pass
+sys.exit(0 if counts["PASS"] == len(scen) and len(scen) == len(STAGES) else 1)

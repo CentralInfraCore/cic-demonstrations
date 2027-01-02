@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: CC-BY-NC-SA-4.0
 """Writes the run-level records of the evidence archive: pins, the WASM digest and build record, the mock version and catalog digest, the scenario
-sources, the runner environment, the duration. Refuses (exit 1) when a private key or a Vault token pattern is found anywhere in the archive.
+sources, the runner environment, the duration. Refuses (exit 3) when a private key or a Vault token pattern is found anywhere in the archive.
 
 usage: archive_meta.py <work-dir> <evidence-dir> <start-epoch>
 """
@@ -97,11 +97,13 @@ for root, _d, files in os.walk(ev):
     for f in files:
         p = os.path.join(root, f)
         try:
-            if os.path.getsize(p) < 50_000_000 and pat.search(open(p, "rb").read()):
+            if os.path.getsize(p) >= 200_000_000:
+                hits.append(os.path.relpath(p, ev) + " (too large to scan)")
+            elif pat.search(open(p, "rb").read()):
                 hits.append(os.path.relpath(p, ev))
         except OSError:
-            pass
+            hits.append(os.path.relpath(p, ev) + " (could not be read)")  # an unscanned file is not a clean file
 json.dump({"secret_pattern_hits": hits}, open(os.path.join(meta, "hygiene.json"), "w"), indent=1)
 if hits:
-    print("REFUSED: secret patterns in", hits, file=sys.stderr)
-    sys.exit(1)
+    print("REFUSED: secret patterns (or unscannable files) in", hits, file=sys.stderr)
+    sys.exit(3)
