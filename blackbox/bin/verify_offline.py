@@ -18,9 +18,9 @@ import pathlib
 root = pathlib.Path(sys.argv[1]).resolve()
 work = pathlib.Path(sys.argv[2]).resolve()
 out_path = sys.argv[3] if len(sys.argv) > 3 else None
-rt = work / "xdg" / "cic-demo"
-M5 = rt / "bin" / "m5verify"
-O1 = rt / "bin" / "o1verify"
+rt = work / "bin" / "verifiers"
+M5 = rt / "m5verify"
+O1 = rt / "o1verify"
 relay_scripts = work / "src" / "relay" / "scripts"
 sys.path.insert(0, str(relay_scripts))
 sys.dont_write_bytecode = True

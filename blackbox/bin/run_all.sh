@@ -2,12 +2,16 @@
 # SPDX-License-Identifier: CC-BY-NC-SA-4.0
 # The whole black-box run: the mock's own tests, then BB-01..BB-09 each in a fresh isolated environment, the offline verification of what was kept,
 # the evidence archive with SHA256SUMS, and the report. PASS, FAIL, SKIP and INCOMPLETE are kept apart; nothing is retried and no threshold is changed.
-#   run_all.sh <work-dir (after env/setup.sh)> <evidence-dir (must not exist)>
+#   run_all.sh <work-dir (after env/setup.sh)> <evidence-dir> [group]
+# group: all (default; the evidence dir must not exist) | mock | integration | faults | offline | report. The workflow runs the groups one after the
+# other on the same work and evidence directories; "mock" creates the evidence directory, the others add to it.
 set -uo pipefail
-WORK=$(cd "${1:?work dir}" && pwd); EV=${2:?evidence dir}; [ ! -e "$EV" ] || { echo "REFUSED: $EV exists" >&2; exit 2; }
+WORK=$(cd "${1:?work dir}" && pwd); EV=${2:?evidence dir}; GROUP=${3:-all}
+case "$GROUP" in all|mock) [ ! -e "$EV" ] || { echo "REFUSED: $EV exists" >&2; exit 2; };; integration|faults|offline|report) [ -d "$EV/status" ] || { echo "REFUSED: $EV has no status directory (run the mock group first)" >&2; exit 2; };; *) echo "unknown group $GROUP" >&2; exit 2;; esac
+want() { [ "$GROUP" = all ] || [ "$GROUP" = "$1" ]; }
 BB=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$EV/status"
 . "$WORK/PINS.bb.env"
-T0=$(date -u +%s)
+[ -f "$EV/status/start-epoch" ] || date -u +%s > "$EV/status/start-epoch"; T0=$(cat "$EV/status/start-epoch")
 stage() { # <name> <command...> : runs one stage, records exit code and duration, never stops the run
   local name=$1; shift; local t=$(date -u +%s)
   echo "== $name"; "$@" > "$EV/status/$name.log" 2>&1; local rc=$?
@@ -15,8 +19,11 @@ stage() { # <name> <command...> : runs one stage, records exit code and duration
   return 0
 }
 fresh() { bash "$BB/env/down.sh" "$WORK" >/dev/null 2>&1; bash "$BB/env/up.sh" "$WORK" "$1" > "$EV/status/up-$1.log" 2>&1; }
+if want mock; then
 # 0. the mock's own tests and the pin and contract checks (no Relay needed)
 stage 00-mock-tests python3 -B "$BB/bin/run_tests.py" --registry "$REGISTRY_TREE" --sdk-core "$SDK_CORE"
+fi
+if want integration; then
 # 1. BB-01 twice, in two independent environments (same seed): the semantic result must be equal
 for r in a b; do
   fresh bb01 && stage "01-observation-$r" python3 -B "$BB/scenarios/bb01_observation.py" "$WORK" "$EV/bb01-$r" --number-style integer
@@ -32,13 +39,22 @@ fresh bb07 && stage 07-history env V0_KINDS=vcn,subnet V0_CHAIN=1 bash "$BB/scen
 python3 -B "$BB/bin/bb07_status.py" "$EV/bb07-two" two > "$EV/bb07-two/result.json" 2>/dev/null
 # 4b. a terminated VCN or Subnet that the provider keeps listed (an assumption of the catalog, measured here as a sensitivity)
 fresh bb05s && stage 05s-terminated-listed python3 -B "$BB/scenarios/bb05s_terminated_listed.py" "$WORK" "$EV/bb05s"
+bash "$BB/env/down.sh" "$WORK" >/dev/null 2>&1
+fi
+if want faults; then
 # 5. BB-08 in its own fresh environments
 stage 08-faults bash "$BB/scenarios/run_bb08.sh" "$WORK" "$EV/bb08"
 bash "$BB/env/down.sh" "$WORK" >/dev/null 2>&1
+fi
+if want offline; then
 # 6. BB-09 offline verification of everything kept, no stack running
+stage 09a-build-verifiers bash "$BB/bin/build_verifiers.sh" "$WORK"
 stage 09-offline-verification python3 -B "$BB/bin/verify_offline.py" "$EV" "$WORK" "$EV/bb09-offline.json"
+fi
+if want report; then
 # 7. the archive meta, the report, the checksums
 python3 -B "$BB/bin/archive_meta.py" "$WORK" "$EV" "$T0"
 python3 -B "$BB/bin/report.py" "$EV"
 ( cd "$EV" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
 echo "evidence: $EV ($(wc -l < "$EV/SHA256SUMS") files)"
+fi

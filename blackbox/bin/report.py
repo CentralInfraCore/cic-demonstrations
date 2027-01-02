@@ -84,5 +84,22 @@ for s in scen:
     for c in s.get("failed_checks", []):
         md.append("- %s FAIL: %s | expected %s | seen %s" % (s["id"], c["check"], json.dumps(c["expected"])[:160], json.dumps(c["seen"])[:240]))
 open(os.path.join(ev, "report.md"), "w").write("\n".join(md) + "\n")
+a = load("bb01-a/result.json")
+if a:
+    def j(x):
+        return json.dumps(x, sort_keys=True)
+    cm = ["# BB-01 per-object comparison (run a)", "",
+          "Six views of each object: the mock's actual state, the raw provider response the Relay kept, the CIC observed state, the effective configuration, the semantic projection by the registry's general schema correspondence, and the existing verifier's result.", ""]
+    for kind, o in a["objects"].items():
+        cm += ["## %s `%s`" % (kind, o["id"]), "",
+               "- adoption: %s" % j(o["adopt"][:2]),
+               "- mock actual lifecycle: %s; raw response kept by the Relay equals the mock's actual state: **%s**; provider audit digest of the answer equals the kept bytes: **%s** (`%s`)" % (o.get("mock_actual_lifecycle"), o.get("raw_equals_mock_actual"), o.get("provider_audit_response_digest_matches_raw"), o.get("raw_sha256")),
+               "- CIC observed state: `%s`" % j(o.get("cic_observed")),
+               "- recorded vector (expected observed state): `%s` -> equal: **%s**" % (j(o.get("expected_observed")), o.get("cic_observed_equals_expected")),
+               "- effective configuration differs from the mock's actual members: `%s`; members only in the effective configuration: `%s`; actual members not in it: `%s`" % (j(o.get("effective_config_differs_from_actual")), j(o.get("effective_config_members_not_in_actual")), j(o.get("actual_members_not_in_effective_config"))),
+               "- semantic projection (registry correspondence): config `%s`, state `%s`, coverage `%s`" % (j((o.get("registry_projection") or {}).get("config")), j((o.get("registry_projection") or {}).get("state")), j((o.get("registry_projection") or {}).get("coverage"))),
+               "- verdict object: **%s**; existing verifier: `%s`" % (o.get("verdict_object"), o.get("verifier_line")), ""]
+    cm += ["## Semantic grading", ""] + ["- %s: %s" % (k, v) for k, v in a.get("semantic_grading", {}).items()] + ["", "## Separate measurements", "", "```", json.dumps(a["measurements"], indent=1, sort_keys=True), "```", "", "## Relay audit during observation (provider's own audit)", "", "`%s`" % j(a["relay_audit"]), ""]
+    open(os.path.join(ev, "comparison-bb01.md"), "w").write("\n".join(cm))
 print("\n".join(md[:14 + len(scen)]))
 sys.exit(0 if counts["FAIL"] == 0 and counts["INCOMPLETE"] == 0 else 1)
