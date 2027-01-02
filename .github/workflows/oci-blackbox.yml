@@ -74,7 +74,8 @@ jobs:
           bash blackbox/bin/run_all.sh "$WORK" "$EVIDENCE" report
           rc=$?
           echo "status=$rc" >> "$GITHUB_OUTPUT"
-          [ "$rc" -ne 3 ] && echo "publishable=1" >> "$GITHUB_OUTPUT"
+          # publishable is proven, not inferred from the absence of one exit code: the scan record is clean and SHA256SUMS verifies
+          if bash blackbox/bin/publishable.sh "$EVIDENCE"; then echo "publishable=1" >> "$GITHUB_OUTPUT"; fi
           cat "$EVIDENCE/report.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
           exit 0
 

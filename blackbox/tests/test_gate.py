@@ -77,6 +77,33 @@ class Gate(unittest.TestCase):
         self.assertEqual((rc, counts["PASS"], counts["INCOMPLETE"], counts["FAIL"]), (0, 19, 0, 0), p.stdout + p.stderr)
         self.assertTrue(os.path.exists(os.path.join(self.ev, "SHA256SUMS")))
 
+    def publishable(self):
+        return subprocess.run(["bash", os.path.join(BB, "bin", "publishable.sh"), self.ev], capture_output=True, text=True).returncode
+
+    def test_publishable_is_proven_positively(self):
+        self.stages()
+        self.results(self.GOOD)
+        self.report_group()
+        self.assertEqual(self.publishable(), 0)
+        # a file changed after the checksums were written
+        with open(os.path.join(self.ev, "bb01-a", "result.json"), "a") as f:
+            f.write(" ")
+        self.assertNotEqual(self.publishable(), 0)
+
+    def test_a_run_that_stopped_before_the_scan_is_not_publishable(self):
+        # the runner died early (for example exit 2): no scan record, no checksums; the absence of exit status 3 must not make it publishable
+        self.stages()
+        self.results(self.GOOD)
+        self.assertNotEqual(self.publishable(), 0)
+
+    def test_a_refused_archive_is_not_publishable(self):
+        self.stages()
+        self.results(self.GOOD)
+        with open(os.path.join(self.ev, "bb01-a", "leftover.txt"), "w") as f:
+            f.write(MARKER + "\n")
+        self.report_group()
+        self.assertNotEqual(self.publishable(), 0)
+
     def test_nothing_was_run_is_not_a_pass(self):
         # no stage records, no results: every scenario INCOMPLETE and the run's exit status is not 0 (the first version lost the report's exit status)
         rc, counts, p = self.report_group()
