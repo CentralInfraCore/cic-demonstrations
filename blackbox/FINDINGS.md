@@ -40,6 +40,12 @@ the boot volume reads; the read view omits it by default (`/ctl/source-size-in-r
 object in both forms. (3) The audit said only that a call was refused; it keeps the provider's own error code and message now. (4) `VM.Standard.E2.1.Micro` was
 added to the shape allow-list (basis: the real baseline 09 launches; a fixed shape carries no `shapeConfig` in the mock, real OCI may differ: not measured).
 
+**BB-F13 (Oracle-module finding, reproducibility).** Two clean builds of the module from the same pinned source (`b8b503a`, the same TinyGo image by digest,
+`tinygo build -target wasip1 -scheduler=none`) give WASM files of the same size that differ in 1155 bytes: the file names of the embedded schemas
+(`schemas/core/instance.json`, `subnet.json`) appear in a different order. The first run's module hash was `b49fc1b7…`, the clean run's is `3db995d2…`. It does not
+change behaviour (every run admits the module by the digest of the build it made, and the archive records that digest), but the module is not byte-reproducible,
+so a digest cannot be compared between two builds. For the module's repository; not edited here.
+
 ### BB-F8: where `prohibitPublicIpOnVnic` is lost (measured, BB-01 `subnet_prohibitPublicIpOnVnic_layers`)
 
 | layer | present | component |
